@@ -769,7 +769,7 @@ var utils = (UE.utils = {
     unhtml: function (str, reg) {
         return str
             ? str.replace(
-                reg || /[&<">'](?:(amp|lt|ldquo|rdquo|quot|gt|#39|nbsp|#\d+);)?/g,
+                reg || /[&<">](?:(amp|lt|ldquo|rdquo|quot|gt|nbsp|#\d+);)?/g,
                 function (a, b) {
                     if (b) {
                         return a;
@@ -780,8 +780,7 @@ var utils = (UE.utils = {
                             '"': "&quot;",
                             "“": "&ldquo;",
                             "”": "&rdquo;",
-                            ">": "&gt;",
-                            "'": "&#39;"
+                            ">": "&gt;"
                         }[a];
                     }
                 }
@@ -1362,6 +1361,13 @@ var utils = (UE.utils = {
             }
         }
         return strArr.join("&");
+    },
+    /**
+     * Whether url is a relative address, which should not be prefixed with http://
+     * e.g. /picture?id=1, //cdn.example.com/a.js, #anchor, ?id=1, ./a.html, ../a.html
+     */
+    isRelativeUrl: function (url) {
+        return /^(?:\/|#|\?|\.\.?\/)/.test((url || "").replace(/^\s+|\s+$/g, ""));
     },
     formatUrl: function (url) {
         var u = url.replace(/&&/g, "&");
@@ -7485,7 +7491,7 @@ var fillCharReg = new RegExp(domUtils.fillChar, "g");
                         me.options.lang +
                         "/" +
                         me.options.lang +
-                        ".js?3697d9ae",
+                        ".js?f4fd7f9f",
                     tag: "script",
                     type: "text/javascript",
                     defer: "defer"
@@ -7655,7 +7661,7 @@ var fillCharReg = new RegExp(domUtils.fillChar, "g");
                 container.style.zIndex = options.zIndex;
                 var additionCssHtml = [];
                 for (var i in options.iframeCssUrlsAddition) {
-                    additionCssHtml.push("<link rel='stylesheet' type='text/css' href='" + utils.unhtml(options.iframeCssUrlsAddition[i]) + "'/>")
+                    additionCssHtml.push("<link rel='stylesheet' type='text/css' href='" + utils.unhtml(options.iframeCssUrlsAddition[i]).replace(/'/g, "&#39;") + "'/>")
                 }
                 var additionStylesHtml = [];
                 for (var i in options.iframeCssStylesAddition) {
@@ -7675,7 +7681,7 @@ var fillCharReg = new RegExp(domUtils.fillChar, "g");
                     "p{margin:5px 0;}</style>" +
                     (options.iframeCssUrl
                         ? "<link rel='stylesheet' type='text/css' href='" +
-                        utils.unhtml(options.iframeCssUrl) +
+                        utils.unhtml(options.iframeCssUrl).replace(/'/g, "&#39;") +
                         "'/>"
                         : "") +
                     (options.initialStyle
@@ -7695,7 +7701,7 @@ var fillCharReg = new RegExp(domUtils.fillChar, "g");
                     "</script>" +
                     (options.iframeJsUrl
                         ? "<script type='text/javascript' src='" +
-                        utils.unhtml(options.iframeJsUrl) +
+                        utils.unhtml(options.iframeJsUrl).replace(/'/g, "&#39;") +
                         "'></script>"
                         : "") +
                     "</html>";
@@ -9038,7 +9044,7 @@ UE.Editor.defaultOptions = function (editor) {
         initialContent: "",
         initialStyle: "",
         autoClearinitialContent: false,
-        iframeCssUrl: _url + "themes/iframe.css?7e0c6766",
+        iframeCssUrl: _url + "themes/iframe.css?c20ec247",
         iframeCssUrlsAddition: [],
         iframeCssStylesAddition: [],
         textarea: '',
@@ -15656,27 +15662,32 @@ UE.commands["insertimage"] = {
         } else {
             var html = [],
                 str = "",
-                ci;
+                ci,
+                esc = function (v) {
+                    return utils.unhtml(
+                        v === undefined || v === null ? "" : String(v)
+                    );
+                };
             ci = opt[0];
             if (opt.length == 1) {
                 str =
                     '<img src="' +
-                    ci.src +
+                    esc(ci.src) +
                     '" ' +
-                    (ci._src ? ' _src="' + ci._src + '" ' : "") +
-                    (ci.width ? 'width="' + ci.width + '" ' : "") +
-                    (ci.height ? ' height="' + ci.height + '" ' : "") +
+                    (ci._src ? ' _src="' + esc(ci._src) + '" ' : "") +
+                    (ci.width ? 'width="' + esc(ci.width) + '" ' : "") +
+                    (ci.height ? ' height="' + esc(ci.height) + '" ' : "") +
                     (ci["floatStyle"] == "left" || ci["floatStyle"] == "right"
-                        ? ' style="float:' + ci["floatStyle"] + ';"'
+                        ? ' style="float:' + esc(ci["floatStyle"]) + ';"'
                         : "") +
-                    (ci.title && ci.title != "" ? ' title="' + ci.title + '"' : "") +
-                    (ci.border && ci.border != "0" ? ' border="' + ci.border + '"' : "") +
-                    (ci.alt && ci.alt != "" ? ' alt="' + ci.alt + '"' : "") +
+                    (ci.title && ci.title != "" ? ' title="' + esc(ci.title) + '"' : "") +
+                    (ci.border && ci.border != "0" ? ' border="' + esc(ci.border) + '"' : "") +
+                    (ci.alt && ci.alt != "" ? ' alt="' + esc(ci.alt) + '"' : "") +
                     (ci.hspace && ci.hspace != "0"
-                        ? ' hspace = "' + ci.hspace + '"'
+                        ? ' hspace = "' + esc(ci.hspace) + '"'
                         : "") +
                     (ci.vspace && ci.vspace != "0"
-                        ? ' vspace = "' + ci.vspace + '"'
+                        ? ' vspace = "' + esc(ci.vspace) + '"'
                         : "") +
                     "/>";
                 if (ci["floatStyle"] == "center") {
@@ -15691,18 +15702,19 @@ UE.commands["insertimage"] = {
                             ? 'style="text-align: center" '
                             : "") +
                         '><img src="' +
-                        ci.src +
+                        esc(ci.src) +
                         '" ' +
-                        (ci.width ? 'width="' + ci.width + '" ' : "") +
-                        (ci._src ? ' _src="' + ci._src + '" ' : "") +
-                        (ci.height ? ' height="' + ci.height + '" ' : "") +
+                        (ci.width ? 'width="' + esc(ci.width) + '" ' : "") +
+                        (ci._src ? ' _src="' + esc(ci._src) + '" ' : "") +
+                        (ci.height ? ' height="' + esc(ci.height) + '" ' : "") +
                         ' style="' +
                         (ci["floatStyle"] && ci["floatStyle"] != "center"
-                            ? "float:" + ci["floatStyle"] + ";"
+                            ? "float:" + esc(ci["floatStyle"]) + ";"
                             : "") +
-                        (ci.border || "") +
+                        esc(ci.border || "") +
                         '" ' +
-                        (ci.title ? ' title="' + ci.title + '"' : "") +
+                        (ci.title ? ' title="' + esc(ci.title) + '"' : "") +
+                        (ci.alt ? ' alt="' + esc(ci.alt) + '"' : "") +
                         " /></p>";
                     html.push(str);
                 }
@@ -22460,6 +22472,41 @@ UE.plugins["fiximgclick"] = (function () {
 
                 me.startPos.x = me.startPos.y = 0;
                 me.isDraging = false;
+                // Keep the scale frame attached to the image when the editor
+                // iframe content scrolls (autoHeightEnabled: false)
+                domUtils.on(
+                    me.editor.window,
+                    "scroll",
+                    me.proxy(me._onScroll, me)
+                );
+            },
+            _onScroll: function () {
+                var me = this;
+                if (
+                    me.resizer.style.display === "none" ||
+                    !me.target ||
+                    me.dragId !== -1 ||
+                    !me.target.parentNode
+                ) {
+                    return;
+                }
+                var docEl = me.editor.document.documentElement,
+                    rect = me.target.getBoundingClientRect(),
+                    fitsInViewport =
+                        rect.left >= 0 &&
+                        rect.top >= 0 &&
+                        rect.right <= docEl.clientWidth &&
+                        rect.bottom <= docEl.clientHeight;
+                if (fitsInViewport) {
+                    me.attachTo(me.target);
+                } else {
+                    // Hide the frame instead of letting it detach from the
+                    // clipped part of the image. Skip the selection reset in
+                    // hide(), which would scroll the iframe back to the image.
+                    me._suppressSelection = true;
+                    me.hide();
+                    me._suppressSelection = false;
+                }
             },
             _eventHandler: function (e) {
                 var me = this;
@@ -22730,7 +22777,7 @@ UE.plugins["fiximgclick"] = (function () {
                             domUtils.un(document, "keydown", _keyDownHandler);
                             domUtils.un(document, "mousedown", _mouseDownHandler);
                             var target = imageScale.target;
-                            if (target.parentNode) {
+                            if (target.parentNode && !imageScale._suppressSelection) {
                                 me.selection.getRange().selectNode(target).select();
                             }
                         });
@@ -22898,7 +22945,9 @@ UE.plugin.register(
                                 href = a
                                     .getAttribute("href")
                                     .replace(new RegExp(domUtils.fillChar, "g"), "");
-                                href = /^(?:https?:\/\/)/gi.test(href)
+                                href = /^(?:https?:\/\/|ssh:\/\/|ftp:\/\/|file:\/)/i.test(
+                                    href
+                                )
                                     ? href
                                     : "http://" + href;
                                 a.setAttribute("_src", utils.html(href));
@@ -30934,18 +30983,21 @@ UE.plugin.register("insertfile", function () {
                         item,
                         icon,
                         title,
+                        url,
                         html = "",
                         URL = me.getOpt("UEDITOR_HOME_URL"),
                         iconDir = me.options.themePath + me.options.theme + "/exts/";
                     for (i = 0; i < filelist.length; i++) {
                         item = filelist[i];
                         icon = iconDir + getFileIcon(item.url);
-                        title =
-                            item.title || item.url.substr(item.url.lastIndexOf("/") + 1);
+                        title = utils.unhtml(
+                            item.title || item.url.substr(item.url.lastIndexOf("/") + 1)
+                        );
+                        url = utils.unhtml(item.url);
                         html +=
                             '<p>' +
                             '<a style="background:#EEE;padding:10px;border-radius:5px;line-height:1.5em;display:inline-flex;align-items:center;" href="' +
-                            item.url +
+                            url +
                             '" title="' +
                             title +
                             '" target="_blank">' +
@@ -34960,29 +35012,29 @@ UE.ui = baidu.editor.ui = {};
     }
 
     var dialogIframeUrlMap = {
-        anchor: "~/dialogs/anchor/anchor.html?04555b7c",
-        insertimage: "~/dialogs/image/image.html?fccd9cdd",
-        link: "~/dialogs/link/link.html?4597a43e",
-        spechars: "~/dialogs/spechars/spechars.html?3a28b620",
-        searchreplace: "~/dialogs/searchreplace/searchreplace.html?cc3e1af6",
-        insertvideo: "~/dialogs/video/video.html?ec4626fd",
-        insertaudio: "~/dialogs/audio/audio.html?7fb28459",
-        help: "~/dialogs/help/help.html?c91a8753",
-        preview: "~/dialogs/preview/preview.html?2a42b534",
-        emotion: "~/dialogs/emotion/emotion.html?bf5ddbae",
-        wordimage: "~/dialogs/wordimage/wordimage.html?2d453a75",
-        formula: "~/dialogs/formula/formula.html?feba7b1a",
-        attachment: "~/dialogs/attachment/attachment.html?132fdd26",
-        insertframe: "~/dialogs/insertframe/insertframe.html?f015ccb4",
-        map: "~/dialogs/map/map.html?9d44136c",
-        edittip: "~/dialogs/table/edittip.html?cc40b474",
-        edittable: "~/dialogs/table/edittable.html?ff3c5b5d",
-        edittd: "~/dialogs/table/edittd.html?f91bf335",
-        scrawl: "~/dialogs/scrawl/scrawl.html?e5064ac4",
-        template: "~/dialogs/template/template.html?e9559ca2",
-        background: "~/dialogs/background/background.html?ab97e7a9",
-        contentimport: "~/dialogs/contentimport/contentimport.html?9ba99f9a",
-        ai: "~/dialogs/ai/ai.html?f6c71ca3",
+        anchor: "~/dialogs/anchor/anchor.html?eb9739cc",
+        insertimage: "~/dialogs/image/image.html?b46cc4ba",
+        link: "~/dialogs/link/link.html?3fb26a5b",
+        spechars: "~/dialogs/spechars/spechars.html?3b88f009",
+        searchreplace: "~/dialogs/searchreplace/searchreplace.html?3167e75a",
+        insertvideo: "~/dialogs/video/video.html?6d369e15",
+        insertaudio: "~/dialogs/audio/audio.html?359da2d3",
+        help: "~/dialogs/help/help.html?4bb38d19",
+        preview: "~/dialogs/preview/preview.html?7078be67",
+        emotion: "~/dialogs/emotion/emotion.html?c5e06473",
+        wordimage: "~/dialogs/wordimage/wordimage.html?449587f7",
+        formula: "~/dialogs/formula/formula.html?a3bc14af",
+        attachment: "~/dialogs/attachment/attachment.html?1ef2a52b",
+        insertframe: "~/dialogs/insertframe/insertframe.html?e6bab915",
+        map: "~/dialogs/map/map.html?14158ce7",
+        edittip: "~/dialogs/table/edittip.html?7f922949",
+        edittable: "~/dialogs/table/edittable.html?c2a698ec",
+        edittd: "~/dialogs/table/edittd.html?e110da33",
+        scrawl: "~/dialogs/scrawl/scrawl.html?185f463e",
+        template: "~/dialogs/template/template.html?4ec66ee4",
+        background: "~/dialogs/background/background.html?63701ca2",
+        contentimport: "~/dialogs/contentimport/contentimport.html?062b1e01",
+        ai: "~/dialogs/ai/ai.html?170f5134",
     };
     var dialogBtns = {
         noOk: ["searchreplace", "help", "spechars", "preview"],
@@ -35937,7 +35989,7 @@ UE.ui = baidu.editor.ui = {};
         var name = "xiumi";
         var config = utils.extend(
             {
-                iframeUrl: "~/dialogs/xiumi/xiumi.html?6f73e775"
+                iframeUrl: "~/dialogs/xiumi/xiumi.html?85b0af8d"
             },
             editor.options.xiumiConfig || {}
         );
@@ -36871,7 +36923,7 @@ UE.ui = baidu.editor.ui = {};
         editor.options.editor = editor;
         utils.loadFile(document, {
             href:
-                editor.options.themePath + editor.options.theme + "/css/ueditor.css?b410a119",
+                editor.options.themePath + editor.options.theme + "/css/ueditor.css?2d0b15a4",
             tag: "link",
             type: "text/css",
             rel: "stylesheet"

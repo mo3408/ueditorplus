@@ -18,6 +18,8 @@ _deleted/
 *.doc
 *.docx
 *.xml
+/dist/
+/dist-min/
 
 
 

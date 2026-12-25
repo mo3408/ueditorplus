@@ -3,8 +3,8 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <title></title>
-    <script type="text/javascript" src="../internal.js?b1ea5484"></script>
-    <link rel="stylesheet" href="../../themes/default/dialog.css?f9741388">
+    <script type="text/javascript" src="../internal.js?df5a6b9e"></script>
+    <link rel="stylesheet" href="../../themes/default/dialog.css?68f27b8d">
     <style type="text/css">
         .warp {
             width: 320px;
@@ -103,7 +103,10 @@
             alert(lang.enterAddress);
             return false;
         }
-        newIframe.setAttribute("src", /http:\/\/|https:\/\//ig.test(url) ? url : "http://" + url);
+        if (!/^[a-zA-Z][a-zA-Z0-9+\-]*:\/\//.test(url) && !utils.isRelativeUrl(url)) {
+            url = "http://" + url;
+        }
+        newIframe.setAttribute("src", url);
         /^[1-9]+[.]?\d*$/g.test(width) ? newIframe.setAttribute("width", width) : "";
         /^[1-9]+[.]?\d*$/g.test(height) ? newIframe.setAttribute("height", height) : "";
         scroll.checked ? newIframe.setAttribute("scrolling", "yes") : newIframe.setAttribute("scrolling", "no");

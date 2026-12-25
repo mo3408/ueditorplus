@@ -300,7 +300,7 @@
         // 秀米编辑器配置
         , xiumiConfig: {
             // 秀米排版弹窗页面地址，一般无需修改
-            iframeUrl: '~/dialogs/xiumi/xiumi.html?6f73e775',
+            iframeUrl: '~/dialogs/xiumi/xiumi.html?85b0af8d',
         }
 
         // 地图配置（高德地图）
