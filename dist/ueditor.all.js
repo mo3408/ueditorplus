@@ -35026,7 +35026,7 @@ UE.ui = baidu.editor.ui = {};
         formula: "~/dialogs/formula/formula.html?a3bc14af",
         attachment: "~/dialogs/attachment/attachment.html?1ef2a52b",
         insertframe: "~/dialogs/insertframe/insertframe.html?e6bab915",
-        map: "~/dialogs/map/map.html?14158ce7",
+        map: "~/dialogs/map/map.html?468e51c9",
         edittip: "~/dialogs/table/edittip.html?7f922949",
         edittable: "~/dialogs/table/edittable.html?c2a698ec",
         edittd: "~/dialogs/table/edittd.html?e110da33",

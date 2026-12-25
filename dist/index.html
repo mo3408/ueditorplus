@@ -5,34 +5,231 @@
     <meta name="viewport" content="width=device-width, minimum-scale=0.5, maximum-scale=5, user-scalable=no">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta http-equiv="Content-Type" content="text/html;charset=utf-8"/>
-    <script src="./example.js"></script>
     <script type="text/javascript" charset="utf-8" src="ueditor.config.js"></script>
     <script type="text/javascript" charset="utf-8" src="ueditor.all.js"></script>
     <script type="text/javascript" charset="utf-8" src="lang/zh-cn/zh-cn.js?f4fd7f9f"></script>
     <script src="./plugins/demo/demo.js"></script>
-    <script>
-        // window.UEDITOR_CONFIG.toolbars[0].push('undo');
-    </script>
-    <script>var __grow = __grow || [];
-(function() {
-  var g = document.createElement("script");
-  g.src = "https://g.tecmz.com/grow/page.js?open";
-  var s = document.getElementsByTagName("script")[0];
-  s.parentNode.insertBefore(g, s);
-})();
-</script>
     <style>
         :root {
-            /*--ueditor-top-offset: 20px;*/
+            --primary: #5248fe;
+            --primary-soft: #eeecff;
+            --ink: #1e293b;
+            --muted: #64748b;
+            --line: #e6ebf2;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body.demo-editor-page {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #f6f8fd 0%, #eef2fa 100%);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .demo-topbar {
+            height: 58px;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 1px 6px rgba(15, 23, 42, .03);
+        }
+        .demo-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: .2px;
+        }
+        .demo-brand .logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #6d64ff, #443be8);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            box-shadow: 0 3px 8px rgba(82, 72, 254, .28);
+        }
+        .demo-brand .ver {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--primary-soft);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .demo-topbar .links {
+            display: flex;
+            gap: 18px;
+            font-size: 13px;
+        }
+        .demo-topbar .links a {
+            color: var(--muted);
+            text-decoration: none;
+            transition: color .15s;
+        }
+        .demo-topbar .links a:hover { color: var(--primary); }
+        .demo-main {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 28px 24px 56px;
+        }
+        .demo-hero {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .demo-hero h1 {
+            font-size: 26px;
+            line-height: 1.3;
+            margin: 0 0 6px;
+            letter-spacing: -.3px;
+        }
+        .demo-hero p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .demo-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+        .demo-chip {
+            font-size: 12px;
+            color: #475569;
+            background: #fff;
+            border: 1px solid var(--line);
+            padding: 5px 11px;
+            border-radius: 999px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .03);
+        }
+        .demo-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(30, 41, 59, .06);
+            overflow: hidden;
+            margin-bottom: 22px;
+        }
+        .demo-card-head {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fcfdff;
+        }
+        .demo-card-head h2 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .demo-card-head h2::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            border-radius: 2px;
+            background: var(--primary);
+        }
+        .demo-card-head span {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .demo-editor-wrap { padding: 16px 20px 20px; }
+        #btns {
+            padding: 18px 20px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        button, input[type="submit"], input[type="button"] {
+            display: inline-block;
+            font-weight: 500;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: middle;
+            -webkit-user-select: none;
+            user-select: none;
+            border: 1px solid #e2e8f0;
+            padding: 6px 14px;
+            font-size: 12.5px;
+            line-height: 1.6;
+            border-radius: 8px;
+            transition: all .16s ease;
+            -webkit-appearance: none;
+            cursor: pointer;
+            margin: 0;
+            color: #334155;
+            background: #f8fafc;
+        }
+        button:hover, input[type="submit"]:hover, input[type="button"]:hover {
+            color: var(--primary);
+            border-color: #cfcafe;
+            background: var(--primary-soft);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(82, 72, 254, .1);
+        }
+        button:active { transform: translateY(0); }
+        .demo-foot {
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+            padding-top: 6px;
+        }
+        @media (max-width: 720px) {
+            .demo-topbar { padding: 0 16px; }
+            .demo-topbar .links { display: none; }
+            .demo-main { padding: 18px 12px 40px; }
+            .demo-editor-wrap { padding: 12px; }
         }
     </style>
-    <link rel="stylesheet" href="./style.css"/>
 </head>
 <body class="demo-editor-page">
-<div>
-    <h1>完整示例</h1>
-    <div>
-        <script id="editor" type="text/plain" style="height:300px;">
+<header class="demo-topbar">
+    <div class="demo-brand">
+        <span class="logo">U</span>
+        <span>UEditorPlus</span>
+        <span class="ver">v4.5.0</span>
+    </div>
+    <nav class="links">
+        <a href="https://open.tecmz.com/ueditor-plus" target="_blank" rel="noopener">使用文档</a>
+        <a href="https://open.tecmz.com/ueditor-plus/_examples/" target="_blank" rel="noopener">更多示例</a>
+    </nav>
+</header>
+<main class="demo-main">
+    <div class="demo-hero">
+        <div>
+            <h1>完整示例</h1>
+            <p>基于 UEditor 二次开发的富文本编辑器，支持第三方排版、地图、公式与 AI 助手</p>
+        </div>
+        <div class="demo-chips">
+            <span class="demo-chip">135 编辑器</span>
+            <span class="demo-chip">秀米排版</span>
+            <span class="demo-chip">高德地图</span>
+            <span class="demo-chip">AI 智能助手</span>
+        </div>
+    </div>
+
+    <section class="demo-card">
+        <div class="demo-card-head">
+            <h2>编辑器</h2>
+            <span>所见即所得 · 工具栏可按需配置</span>
+        </div>
+        <div class="demo-editor-wrap">
+            <script id="editor" type="text/plain" style="height:360px;">
 <h1>
     你好 UEditorPlus
 </h1>
@@ -59,13 +256,13 @@
             </td>
         </tr>
         <tr>
-            <td valign="top" colspan="1" rowspan="1" style="word-break: break-all;">
+            <td valign="top" colspan="1" rowspan="1">
                 怎么才能
             </td>
-            <td valign="top" colspan="1" rowspan="1" style="word-break: break-all;">
+            <td valign="top" colspan="1" rowspan="1">
                 证明我
             </td>
-            <td valign="top" colspan="1" rowspan="1" style="word-break: break-all;">
+            <td valign="top" colspan="1" rowspan="1">
                 曾经来过
             </td>
         </tr>
@@ -85,11 +282,16 @@
     <br/>
 </p>
 
-        </script>
-    </div>
-    <div id="btns" style="margin-top:20px;height:2000px;">
-        <div>
+            </script>
+        </div>
+    </section>
 
+    <section class="demo-card">
+        <div class="demo-card-head">
+            <h2>API 调试</h2>
+            <span>点击按钮体验编辑器实例方法</span>
+        </div>
+        <div id="btns">
             <button onclick="alert(UE.getEditor('editor').getAllHtml())">获得整个html的内容</button>
             <button onclick="alert(UE.getEditor('editor').getContent())">获得内容</button>
             <button onclick="UE.getEditor('editor').setContent('<p>欢迎使用 UEditorPlus</p>', false)">写入内容</button>
@@ -110,61 +312,56 @@
             <button onclick="UE.getEditor('editor')">创建编辑器</button>
             <button onclick="UE.getEditor('editor').destroy()">销毁编辑器</button>
             <button onclick="alert( UE.getEditor('editor').execCommand('get_auto_save_content') )">草稿箱-获取</button>
-            <button onclick="UE.getEditor('editor').execCommand('clear_auto_save_content'); alert('已清空草稿箱')">草稿箱-清空
-            </button>
-            <button onclick="UE.getEditor('editor').execCommand('set_auto_save_content'); alert('已保存')">草稿箱-立即保存
-            </button>
+            <button onclick="UE.getEditor('editor').execCommand('clear_auto_save_content'); alert('已清空草稿箱')">草稿箱-清空</button>
+            <button onclick="UE.getEditor('editor').execCommand('set_auto_save_content'); alert('已保存')">草稿箱-立即保存</button>
             <button onclick="UE.getEditor('editor').execCommand('auto_save_restore')">草稿箱-恢复到编辑器</button>
         </div>
-    </div>
+    </section>
 
-    <script type="text/javascript">
-        var ue = UE.getEditor('editor',{
-            // autoHeightEnabled: false,
-            // retainOnlyLabelPasted: true,
-            ai:{
-                // 自定义接入
-                driverRequest: function (option) {
-                    console.log('模拟 AI 请求，参数如下：', option);
-                    var texts = []
-                    var i = 0;
-                    var mock = function () {
-                        var text = '测试' + (i++)
-                        texts.push(text)
-                        if (texts.length >= 10) {
-                            // 调用 onFinish 方法表示结束
-                            option.onFinish({code: 0, msg: 'ok', data: {text: texts.join("")}})
-                            return
-                        }
-                        // 调用 onStream 方法模拟流式返回
-                        option.onStream({code: 0, msg: 'ok', data: {text: text}})
-                        setTimeout(mock, 50);
-                    };
-                    mock();
-                },
-            }
-        });
-        ue.on('contentchange', function () {
-            // console.log('contentchange', ue.getContent());
-        });
+    <div class="demo-foot">UEditorPlus · Apache 2.0 · 让富文本编辑更轻松</div>
+</main>
 
-        function isFocus(e) {
-            alert(UE.getEditor('editor').isFocus());
-            UE.dom.domUtils.preventDefault(e)
+<script type="text/javascript">
+    var ue = UE.getEditor('editor',{
+        ai:{
+            driverRequest: function (option) {
+                console.log('模拟 AI 请求，参数如下：', option);
+                var texts = []
+                var i = 0;
+                var mock = function () {
+                    var text = '测试' + (i++)
+                    texts.push(text)
+                    if (texts.length >= 10) {
+                        option.onFinish({code: 0, msg: 'ok', data: {text: texts.join("")}})
+                        return
+                    }
+                    option.onStream({code: 0, msg: 'ok', data: {text: text}})
+                    setTimeout(mock, 50);
+                };
+                mock();
+            },
         }
+    });
+    ue.on('contentchange', function () {
+        // console.log('contentchange', ue.getContent());
+    });
 
-        function setBlur(e) {
-            UE.getEditor('editor').blur();
-            UE.dom.domUtils.preventDefault(e)
-        }
+    function isFocus(e) {
+        alert(UE.getEditor('editor').isFocus());
+        UE.dom.domUtils.preventDefault(e)
+    }
 
-        function getSelectText() {
-            var range = UE.getEditor('editor').selection.getRange();
-            range.select();
-            var txt = UE.getEditor('editor').selection.getText();
-            alert(txt)
-        }
-    </script>
-</div>
+    function setBlur(e) {
+        UE.getEditor('editor').blur();
+        UE.dom.domUtils.preventDefault(e)
+    }
+
+    function getSelectText() {
+        var range = UE.getEditor('editor').selection.getRange();
+        range.select();
+        var txt = UE.getEditor('editor').selection.getText();
+        alert(txt)
+    }
+</script>
 </body>
 </html>

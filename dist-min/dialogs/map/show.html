@@ -66,6 +66,7 @@
             height = parseInt(getParam("height"), 10),
             key = getParam("key"),
             securityJsCode = getParam("skey"),
+            legacyOffline = getParam("offline") === "1",
             map, marker, hostIframe, syncTimer;
 
         var container = document.getElementById("container");
@@ -97,12 +98,12 @@
         }
 
         function syncIframe() {
-            if (!hostIframe) {
+            if (!hostIframe || !map || !marker) {
                 return;
             }
-            var src = hostIframe.getAttribute("src") || "",
-                c = map.getCenter(),
+            var c = map.getCenter(),
                 p = marker.getPosition(),
+                src = hostIframe.getAttribute("src") || "",
                 newSrc = src
                     .replace(/([?#&])center=[^?#&]+/i, "$1center=" + c.getLng() + "," + c.getLat())
                     .replace(/([?#&])markers=[^?#&]+/i, "$1markers=" + p.getLng() + "," + p.getLat())
@@ -147,7 +148,45 @@
             container.innerHTML = '<div class="map-empty">' + tip + "</div>";
         }
 
+        function detectKeyError() {
+            var html = container.innerHTML || "";
+            if (/INVALID_USER_KEY|USERKEY_PLAT_NOMATCH|INVALID_USER_DOMAIN|USERKEY_ACL_DENIED|INVALID_USER_SCODE|无权访问|key不正确|key无效|无效key/i.test(html)) {
+                showEmpty("高德 Key 校验未通过，请检查安全密钥与域名白名单");
+                return true;
+            }
+            return false;
+        }
+
         hostIframe = findHostIframe();
+
+        // 兼容此前插入的离线示意地图节点，新建地图不再生成 offline=1
+        if (legacyOffline) {
+            var legacy = document.createElement("script");
+            legacy.src = "offline-map.js?9a9d2acc";
+            legacy.onload = function () {
+                if (!window.UEOfflineMap) {
+                    showEmpty("地图加载失败");
+                    return;
+                }
+                var ctrl = window.UEOfflineMap.render(container, {
+                    center: center,
+                    marker: markerPos,
+                    zoom: zoom
+                });
+                map = ctrl.map;
+                marker = ctrl.marker;
+                if (hostIframe) {
+                    marker.on("dragend", deferSync);
+                    map.on("moveend", deferSync);
+                    map.on("zoomend", deferSync);
+                }
+            };
+            legacy.onerror = function () {
+                showEmpty("地图加载失败");
+            };
+            document.head.appendChild(legacy);
+            return;
+        }
 
         if (!key) {
             showEmpty("地图缺少高德 Key，无法显示");
@@ -156,17 +195,41 @@
         if (securityJsCode) {
             window._AMapSecurityConfig = { securityJsCode: securityJsCode };
         }
+        var loaded = false;
+        var timer = setTimeout(function () {
+            if (!loaded) {
+                loaded = true;
+                showEmpty("高德地图加载超时，请检查网络是否可访问 webapi.amap.com");
+            }
+        }, 8000);
         var script = document.createElement("script");
         script.src = "https://webapi.amap.com/maps?v=2.0&key=" + encodeURIComponent(key);
         script.onload = function () {
-            if (window.AMap) {
-                render();
-            } else {
+            if (loaded) {
+                return;
+            }
+            loaded = true;
+            clearTimeout(timer);
+            if (!window.AMap) {
                 showEmpty("地图加载失败");
+                return;
+            }
+            try {
+                render();
+                setTimeout(function () {
+                    detectKeyError();
+                }, 2500);
+            } catch (e) {
+                showEmpty("高德地图初始化失败，请检查 Key 与安全密钥");
             }
         };
         script.onerror = function () {
-            showEmpty("地图加载失败");
+            if (loaded) {
+                return;
+            }
+            loaded = true;
+            clearTimeout(timer);
+            showEmpty("无法连接 webapi.amap.com，请检查网络");
         };
         document.head.appendChild(script);
     })();

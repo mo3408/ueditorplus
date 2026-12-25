@@ -83,6 +83,17 @@
             height: 100%;
         }
 
+        .map-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #999;
+            font-family: -apple-system, "Microsoft YaHei", sans-serif;
+            font-size: 13px;
+        }
+
         .map-mask {
             position: absolute;
             left: 0;
@@ -147,13 +158,13 @@
 <body>
 <div class="map-warp" id="mapWarp">
     <div class="map-toolbar">
-        <span class="map-label"><var id="lang_city"></var></span>
+        <span class="map-label"><var id="lang_city">城市：</var></span>
         <input id="city" class="map-input" type="text" value=""/>
-        <span class="map-label"><var id="lang_address"></var></span>
+        <span class="map-label"><var id="lang_address">地点：</var></span>
         <input id="address" class="map-input" type="text" value="" autocomplete="off"/>
-        <a href="javascript:void(0)" class="btn primary sm" id="btnSearch"><var id="lang_search"></var></a>
+        <a href="javascript:void(0)" class="btn primary sm" id="btnSearch"><var id="lang_search">搜索</var></a>
         <label class="map-dynamic" for="is_dynamic">
-            <input id="is_dynamic" type="checkbox" checked/><span><var id="lang_dynamicmap"></var></span>
+            <input id="is_dynamic" type="checkbox" checked/><span><var id="lang_dynamicmap">插入动态地图</var></span>
         </label>
     </div>
     <div class="map-container">
@@ -169,7 +180,7 @@
     </div>
     <div class="map-footer">
         <span id="lnglat"></span>
-        <span class="map-tip-text"><var id="lang_clicktip"></var></span>
+        <span class="map-tip-text"><var id="lang_clicktip">点击地图可移动标注，拖动、滚轮缩放地图</var></span>
     </div>
 </div>
 <script type="text/javascript">
@@ -217,11 +228,23 @@
             return [lng, lat];
         }
 
-        function showMask(type) {
-            var title, desc, link;
+        // 语言包取值（lang 由 internal.js 提供；window load 后 var 节点会被替换掉）
+        function getText(key, defaultValue) {
+            if (lang && lang.static && lang.static[key]) {
+                var val = lang.static[key];
+                return typeof val === "string" ? val : defaultValue;
+            }
+            return defaultValue;
+        }
+
+        function showMask(type, reason) {
+            var title, desc;
             if (type === "loadfail") {
                 title = getText("lang_loadfail", "地图加载失败");
                 desc = getText("lang_loadfail_desc", "请检查网络是否可访问 webapi.amap.com，以及 Key 与安全密钥是否正确。");
+                if (reason) {
+                    desc = reason + "。" + desc;
+                }
             } else {
                 title = getText("lang_nokey", "未配置高德地图 Key");
                 desc = getText("lang_nokey_desc", "请在 ueditor.config.js 中配置 mapConfig.key（高德开放平台 → 应用管理 → 新建应用，添加 Key 时服务平台选择「Web端(JS API)」）。");
@@ -232,13 +255,8 @@
             $G("mapMask").style.display = "flex";
         }
 
-        // 语言包取值（lang 由 internal.js 提供；window load 后 var 节点会被替换掉）
-        function getText(key, defaultValue) {
-            if (lang && lang.static && lang.static[key]) {
-                var val = lang.static[key];
-                return typeof val === "string" ? val : defaultValue;
-            }
-            return defaultValue;
+        function hideMask() {
+            $G("mapMask").style.display = "none";
         }
 
         // 读取编辑器内已有的地图节点，回填参数（兼容旧版百度地图节点）
@@ -250,7 +268,7 @@
             var tag = node.tagName,
                 src = node.getAttribute("src") || "",
                 isIframe = tag === "IFRAME" && (domUtils.hasClass(node, "ueditor_amap") || domUtils.hasClass(node, "ueditor_baidumap")),
-                isImage = tag === "IMG" && /^https?:\/\/(webapi|restapi)\.amap\.com\/|^https?:\/\/api\.map\.baidu\.com\//i.test(src);
+                isImage = tag === "IMG" && (/^https?:\/\/(webapi|restapi)\.amap\.com\/|^https?:\/\/api\.map\.baidu\.com\//i.test(src) || /^data:image\/svg\+xml/i.test(src));
             if (!isIframe && !isImage) {
                 return;
             }
@@ -292,25 +310,54 @@
             $G("lnglat").innerHTML = lnglat.getLng().toFixed(6) + ", " + lnglat.getLat().toFixed(6);
         }
 
-        function loadAMap(callback) {
+        function detectKeyError() {
+            var html = $G("container").innerHTML || "";
+            var mat = /(INVALID_USER_KEY|USERKEY_PLAT_NOMATCH|INVALID_USER_DOMAIN|USERKEY_ACL_DENIED|INVALID_USER_SCODE|无权访问|key不正确|key无效|无效key)/i.exec(html);
+            if (mat) {
+                var reason = "高德 Key 校验未通过（" + mat[1] + "）：请确认 Key 的服务平台为「Web端(JS API)」、安全密钥正确，且访问域名已加入白名单";
+                showMask("loadfail", reason);
+                return true;
+            }
+            return false;
+        }
+
+        function loadAMap(callback, onError) {
             if (window.AMap) {
                 callback();
                 return;
             }
+            // 安全密钥必须早于高德脚本加载，否则插件与瓦片请求会被鉴权拦截
             if (mapSecurityCode) {
                 window._AMapSecurityConfig = { securityJsCode: mapSecurityCode };
             }
+            var finished = false;
+            var timer = setTimeout(function () {
+                if (!finished) {
+                    finished = true;
+                    onError("高德地图脚本加载超时");
+                }
+            }, 8000);
             var script = document.createElement("script");
             script.src = "https://webapi.amap.com/maps?v=2.0&key=" + encodeURIComponent(mapKey);
             script.onload = function () {
+                if (finished) {
+                    return;
+                }
+                finished = true;
+                clearTimeout(timer);
                 if (window.AMap) {
                     callback();
                 } else {
-                    showMask("loadfail");
+                    onError("高德地图脚本加载失败");
                 }
             };
             script.onerror = function () {
-                showMask("loadfail");
+                if (finished) {
+                    return;
+                }
+                finished = true;
+                clearTimeout(timer);
+                onError("无法连接 webapi.amap.com");
             };
             document.head.appendChild(script);
         }
@@ -341,6 +388,11 @@
                 updatePos(marker.getPosition());
             });
             updatePos(marker.getPosition());
+
+            // Key 无效或域名不匹配时，高德会在容器内输出错误提示
+            setTimeout(function () {
+                detectKeyError();
+            }, 2500);
         }
 
         function initSearch() {
@@ -431,6 +483,80 @@
                 ' frameborder="0" scrolling="no"' + (mapStyleStr ? ' style="' + mapStyleStr + '"' : '') + '></iframe>';
         }
 
+        // 高德 Web 服务在启用安全密钥时要求对静态图请求做 MD5 签名
+        function md5(str) {
+            function rotl(x, n) { return (x << n) | (x >>> (32 - n)); }
+            function toHex(x) {
+                var h = "";
+                for (var i = 0; i < 4; i++) {
+                    var b = (x >>> (i * 8)) & 255;
+                    h += (b < 16 ? "0" : "") + b.toString(16);
+                }
+                return h;
+            }
+            function utf8Bytes(s) {
+                var out = [], i;
+                for (i = 0; i < s.length; i++) {
+                    var c = s.charCodeAt(i);
+                    if (c < 128) {
+                        out.push(c);
+                    } else if (c < 2048) {
+                        out.push(192 | (c >> 6), 128 | (c & 63));
+                    } else {
+                        out.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63));
+                    }
+                }
+                return out;
+            }
+            var bytes = utf8Bytes(str),
+                origLen = bytes.length,
+                bitLen = origLen * 8,
+                k = [];
+            for (var i = 0; i < 64; i++) {
+                k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000);
+            }
+            bytes.push(0x80);
+            while (bytes.length % 64 !== 56) {
+                bytes.push(0);
+            }
+            var lo = bitLen >>> 0, hi = Math.floor(bitLen / 0x100000000);
+            bytes.push(lo & 255, (lo >>> 8) & 255, (lo >>> 16) & 255, (lo >>> 24) & 255);
+            bytes.push(hi & 255, (hi >>> 8) & 255, (hi >>> 16) & 255, (hi >>> 24) & 255);
+            var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476,
+                shifts = [
+                    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+                    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+                    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+                    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+                ];
+            for (var off = 0; off < bytes.length; off += 64) {
+                var m = [];
+                for (var j = 0; j < 16; j++) {
+                    m[j] = bytes[off + j * 4] | (bytes[off + j * 4 + 1] << 8) |
+                        (bytes[off + j * 4 + 2] << 16) | (bytes[off + j * 4 + 3] << 24);
+                }
+                var A = a0, B = b0, C = c0, D = d0;
+                for (var g = 0; g < 64; g++) {
+                    var f, idx;
+                    if (g < 16) {
+                        f = (B & C) | (~B & D); idx = g;
+                    } else if (g < 32) {
+                        f = (D & B) | (~D & C); idx = (5 * g + 1) % 16;
+                    } else if (g < 48) {
+                        f = B ^ C ^ D; idx = (3 * g + 5) % 16;
+                    } else {
+                        f = C ^ (B | ~D); idx = (7 * g) % 16;
+                    }
+                    var sum = (A + f + k[g] + m[idx]) >>> 0;
+                    A = D; D = C; C = B;
+                    B = (B + rotl(sum, shifts[g])) >>> 0;
+                }
+                a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0;
+                c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+            }
+            return toHex(a0) + toHex(b0) + toHex(c0) + toHex(d0);
+        }
+
         function buildStaticHtml() {
             var center = map.getCenter(),
                 size = map.getSize(),
@@ -438,14 +564,31 @@
                 width = Math.round(size.width || insertWidth) || 640,
                 height = Math.round(size.height || insertHeight) || 340,
                 zoom = Math.min(map.getZoom(), 17),
-                url = "https://restapi.amap.com/v3/staticmap?location=" + center.getLng() + "," + center.getLat() +
-                    "&zoom=" + zoom + "&size=" + width + "*" + height +
-                    "&markers=mid,,A:" + pos.getLng() + "," + pos.getLat() +
-                    "&key=" + encodeURIComponent(mapKey);
+                query = {
+                    location: center.getLng() + "," + center.getLat(),
+                    zoom: String(zoom),
+                    size: width + "*" + height,
+                    markers: "mid,,A:" + pos.getLng() + "," + pos.getLat(),
+                    key: mapKey
+                };
             // 小尺寸时取 2 倍图，避免高分屏模糊（接口限制：scale=2 时最大 512）
             if (width <= 512 && height <= 512) {
-                url += "&scale=2";
+                query.scale = "2";
             }
+            var names = Object.keys(query).sort(),
+                pairs = [];
+            for (var i = 0; i < names.length; i++) {
+                var name = names[i];
+                pairs.push(encodeURIComponent(name) + "=" + encodeURIComponent(query[name]));
+            }
+            if (mapSecurityCode) {
+                var signStr = "";
+                for (var j = 0; j < names.length; j++) {
+                    signStr += names[j] + query[names[j]];
+                }
+                pairs.push("sig=" + md5(signStr + mapSecurityCode));
+            }
+            var url = "https://restapi.amap.com/v3/staticmap?" + pairs.join("&");
             return '<img src="' + url + '" width="' + width + '" height="' + height + '"' +
                 (mapStyleStr ? ' style="' + mapStyleStr + '"' : '') + '/>';
         }
@@ -487,23 +630,44 @@
 
         if (!mapKey) {
             showMask("nokey");
-            // 未配置 Key 时仍允许切换为静态图以外的操作，但保存会提示
             $G("btnSearch").onclick = function () {
                 alert(lang.noKeyMsg);
             };
             return;
         }
 
+        $G("container").innerHTML = '<div class="map-loading">高德地图加载中...</div>';
         loadAMap(function () {
-            AMap.plugin(["AMap.PlaceSearch", "AMap.Geocoder"], function () {
-                try {
-                    createMap();
-                    initSearch();
-                } catch (e) {
-                    // Key 无效 / 域名不匹配等异常，避免对话框只剩白板
-                    showMask("loadfail");
+            var pluginFinished = false;
+            var pluginTimer = setTimeout(function () {
+                if (!pluginFinished) {
+                    pluginFinished = true;
+                    showMask("loadfail", "高德地图插件加载超时");
                 }
-            });
+            }, 8000);
+            try {
+                AMap.plugin(["AMap.PlaceSearch", "AMap.Geocoder"], function () {
+                    if (pluginFinished) {
+                        return;
+                    }
+                    pluginFinished = true;
+                    clearTimeout(pluginTimer);
+                    try {
+                        hideMask();
+                        $G("container").innerHTML = "";
+                        createMap();
+                        initSearch();
+                    } catch (e) {
+                        showMask("loadfail", "高德地图初始化异常：" + (e && e.message ? e.message : ""));
+                    }
+                });
+            } catch (e) {
+                pluginFinished = true;
+                clearTimeout(pluginTimer);
+                showMask("loadfail", "高德地图插件加载异常");
+            }
+        }, function (reason) {
+            showMask("loadfail", reason);
         });
     })();
 </script>
