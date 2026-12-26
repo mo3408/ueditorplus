@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8"/>
+    <meta name="keywords" content="天地图,天地图API,地图标注"/>
+    <meta name="description" content="天地图标注展示"/>
+    <title>天地图</title>
+    <style type="text/css">
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #f5f6f7;
+        }
+
+        #container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #999;
+            font-family: -apple-system, "Microsoft YaHei", sans-serif;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+<div id="container"></div>
+<script type="text/javascript">
+    (function () {
+        function getParam(name) {
+            var mat = new RegExp("[?#&]" + name + "=([^?#&]+)", "i").exec(location.href);
+            if (!mat) {
+                return "";
+            }
+            var val = mat[1];
+            try {
+                val = decodeURIComponent(val);
+            } catch (e) {
+            }
+            return val;
+        }
+
+        function splitPos(str) {
+            var mat = /(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/.exec(str || "");
+            if (!mat) {
+                return [116.397428, 39.90923];
+            }
+            return [parseFloat(mat[1]), parseFloat(mat[2])];
+        }
+
+        function isPlaceholderKey(key) {
+            return !key || /请自行在|替换此占位符|YOUR_KEY|您的密钥|TK_HERE/i.test(key);
+        }
+
+        var center = splitPos(getParam("center")),
+            markerPos = splitPos(getParam("markers")),
+            zoom = parseInt(getParam("zoom"), 10) || 11,
+            width = parseInt(getParam("width"), 10),
+            height = parseInt(getParam("height"), 10),
+            key = getParam("tk"),
+            map, marker, hostIframe, syncTimer;
+
+        var container = document.getElementById("container");
+        if (width) {
+            container.style.width = width + "px";
+        }
+        if (height) {
+            container.style.height = height + "px";
+        }
+
+        // 在编辑器内（内容区可编辑）时，允许拖动/缩放地图并把新坐标写回 iframe 地址
+        function findHostIframe() {
+            try {
+                if (!parent || parent === window || !parent.document) {
+                    return null;
+                }
+                if (parent.document.body && parent.document.body.contentEditable !== "true") {
+                    return null;
+                }
+                var iframes = parent.document.getElementsByTagName("iframe");
+                for (var i = 0; i < iframes.length; i++) {
+                    if (iframes[i].contentWindow === window) {
+                        return iframes[i];
+                    }
+                }
+            } catch (e) {
+            }
+            return null;
+        }
+
+        function syncIframe() {
+            if (!hostIframe || !map || !marker) {
+                return;
+            }
+            var c = map.getCenter(),
+                p = marker.getLngLat(),
+                src = hostIframe.getAttribute("src") || "",
+                newSrc = src
+                    .replace(/([?#&])center=[^?#&]+/i, "$1center=" + c.lng + "," + c.lat)
+                    .replace(/([?#&])markers=[^?#&]+/i, "$1markers=" + p.lng + "," + p.lat)
+                    .replace(/([?#&])zoom=[^?#&]+/i, "$1zoom=" + map.getZoom());
+            if (newSrc !== src) {
+                hostIframe.setAttribute("src", newSrc);
+            }
+        }
+
+        function deferSync() {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(syncIframe, 200);
+        }
+
+        function render() {
+            map = new T.Map("container");
+            map.centerAndZoom(new T.LngLat(center[0], center[1]), zoom);
+            try {
+                map.addControl(new T.Control.Zoom());
+                map.addControl(new T.Control.Scale());
+            } catch (e) {
+            }
+            if (!hostIframe) {
+                try {
+                    map.disableDrag();
+                    map.disableScrollWheelZoom();
+                    map.disableDoubleClickZoom();
+                } catch (e) {
+                }
+            }
+            marker = new T.Marker(new T.LngLat(markerPos[0], markerPos[1]));
+            map.addOverLay(marker);
+
+            if (hostIframe) {
+                // 编辑器内允许拖动/缩放并把新坐标同步回 iframe
+                // 部分宿主环境下 T.Marker.enableDragging 内部依赖未就绪，失败时降级为点击地图移动标注
+                try {
+                    marker.enableDragging();
+                    marker.addEventListener("dragend", deferSync);
+                } catch (e) {
+                }
+                try {
+                    map.addEventListener("click", function (e) {
+                        if (e && e.lnglat) {
+                            marker.setLngLat(e.lnglat);
+                            deferSync();
+                        }
+                    });
+                    map.addEventListener("moveend", deferSync);
+                    map.addEventListener("zoomend", deferSync);
+                } catch (e) {
+                }
+            }
+        }
+
+        function showEmpty(tip) {
+            container.innerHTML = '<div class="map-empty">' + tip + "</div>";
+        }
+
+        hostIframe = findHostIframe();
+
+        if (isPlaceholderKey(key)) {
+            showEmpty("地图缺少天地图 Key，请配置 tiandituConfig.key 后重新插入地图");
+            return;
+        }
+        var loaded = false;
+        var timer = setTimeout(function () {
+            if (!loaded) {
+                loaded = true;
+                showEmpty("天地图加载超时，请检查网络是否可访问 api.tianditu.gov.cn");
+            }
+        }, 8000);
+        var script = document.createElement("script");
+        script.src = "https://api.tianditu.gov.cn/api?v=4.0&tk=" + encodeURIComponent(key);
+        script.onload = function () {
+            if (loaded) {
+                return;
+            }
+            loaded = true;
+            clearTimeout(timer);
+            if (!window.T || !window.T.Map) {
+                showEmpty("地图加载失败");
+                return;
+            }
+            try {
+                render();
+            } catch (e) {
+                showEmpty("天地图初始化失败：" + (e && e.message ? e.message : "请检查 Key 是否正确"));
+            }
+        };
+        script.onerror = function () {
+            if (loaded) {
+                return;
+            }
+            loaded = true;
+            clearTimeout(timer);
+            showEmpty("无法连接 api.tianditu.gov.cn，请检查网络");
+        };
+        document.head.appendChild(script);
+    })();
+</script>
+</body>
+</html>

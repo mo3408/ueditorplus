@@ -132,6 +132,7 @@
                 "attachment",          // 附件
                 "insertframe",         // 插入Iframe
                 "map",                 // 插入地图（高德地图），需配置 mapConfig.key
+                "tianditu",            // 插入天地图，需配置 tiandituConfig.key
                 "insertcode",          // 插入代码
                 "pagebreak",           // 分页
                 "template",            // 模板
@@ -311,6 +312,26 @@
             // 高德安全密钥：2021-12-02 之后申请的 Key 需要配合安全密钥使用
             // 若已在 Key 上配置了域名白名单，可留空
             securityJsCode: 'b50447880d0b140e28195bb33c1a1de8',
+            // 默认城市
+            city: '北京',
+            // 默认缩放级别（3~18）
+            zoom: 11,
+            // 默认插入尺寸，留空则使用对话框内地图尺寸
+            width: 0,
+            height: 0,
+            // 默认插入动态地图（可拖动缩放），false 时默认插入静态图片
+            dynamic: true,
+        }
+
+        // 天地图配置
+        , tiandituConfig: {
+            // 天地图开放平台浏览器端 Key
+            // 申请入口：https://console.tianditu.gov.cn/ → 应用管理 → 创建新应用（应用类型选「浏览器端」）
+            // 前端明文 Key 存在泄露风险，建议在控制台配置域名白名单；生产环境可通过 serviceProxy 由后端代理并托管 Key
+            key: '4ecfdffd3cd8e904f7b05039511b284f',
+            // 可选：地名搜索/地理编码 Web 服务的同源代理前缀，例如 '/api/tianditu'
+            // 留空时前端直连 https://api.tianditu.gov.cn（受跨域策略影响，可能被浏览器拦截）
+            serviceProxy: '',
             // 默认城市
             city: '北京',
             // 默认缩放级别（3~18）

@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title></title>
+    <link rel="stylesheet" href="../../themes/default/dialog.css?{timestamp}">
+    <script type="text/javascript" src="../internal.js?{timestamp}"></script>
+    <style type="text/css">
+        .map-warp {
+            width: 640px;
+            padding: 12px 12px 8px;
+            box-sizing: border-box;
+            color: #333;
+        }
+
+        .map-toolbar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .map-toolbar .map-label {
+            flex: none;
+            margin-right: 6px;
+            color: #666;
+        }
+
+        .map-input {
+            height: 26px;
+            padding: 0 8px;
+            margin-right: 10px;
+            border: 1px solid #dcdcdc;
+            border-radius: 3px;
+            background: #fff;
+            box-sizing: border-box;
+            line-height: 26px;
+            outline: none;
+            font-size: 13px;
+        }
+
+        .map-input:focus {
+            border-color: var(--edui-primary-color);
+        }
+
+        #city {
+            width: 82px;
+        }
+
+        #address {
+            width: 180px;
+        }
+
+        .map-toolbar .btn {
+            flex: none;
+            margin-right: 12px;
+        }
+
+        .map-dynamic {
+            flex: none;
+            margin-left: auto;
+            cursor: pointer;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .map-dynamic input {
+            vertical-align: -2px;
+            margin: 0 4px 0 0;
+        }
+
+        .map-container {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            border: 1px solid #e5e5e5;
+            border-radius: 3px;
+            overflow: hidden;
+            background: #f5f6f7;
+        }
+
+        #container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #999;
+            font-family: -apple-system, "Microsoft YaHei", sans-serif;
+            font-size: 13px;
+        }
+
+        .map-mask {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f7f8fa;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .map-mask-inner {
+            max-width: 420px;
+            padding: 0 16px;
+        }
+
+        .map-mask-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .map-mask-desc {
+            font-size: 12px;
+            line-height: 20px;
+            color: #888;
+            margin-bottom: 12px;
+        }
+
+        .map-mask-desc code {
+            padding: 1px 4px;
+            border-radius: 2px;
+            background: #eceef1;
+            color: #d4380d;
+            font-family: Consolas, Monaco, monospace;
+        }
+
+        .map-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 24px;
+            margin-top: 6px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        #lnglat {
+            font-family: Consolas, Monaco, monospace;
+        }
+
+        .map-tip-text {
+            margin-left: 12px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+<div class="map-warp" id="mapWarp">
+    <div class="map-toolbar">
+        <span class="map-label"><var id="lang_city">城市：</var></span>
+        <input id="city" class="map-input" type="text" value=""/>
+        <span class="map-label"><var id="lang_address">地点：</var></span>
+        <input id="address" class="map-input" type="text" value="" autocomplete="off"/>
+        <a href="javascript:void(0)" class="btn primary sm" id="btnSearch"><var id="lang_search">搜索</var></a>
+        <label class="map-dynamic" for="is_dynamic">
+            <input id="is_dynamic" type="checkbox" checked/><span><var id="lang_dynamicmap">插入动态地图</var></span>
+        </label>
+    </div>
+    <div class="map-container">
+        <div id="container"></div>
+        <div class="map-mask" id="mapMask" style="display:none;">
+            <div class="map-mask-inner">
+                <div class="map-mask-title" id="maskTitle"></div>
+                <div class="map-mask-desc" id="maskDesc"></div>
+                <a class="btn primary sm" id="maskLink" href="https://console.tianditu.gov.cn/"
+                   target="_blank" rel="noopener">前往天地图开放平台</a>
+            </div>
+        </div>
+    </div>
+    <div class="map-footer">
+        <span id="lnglat"></span>
+        <span class="map-tip-text"><var id="lang_clicktip">点击地图可移动标注，拖动、滚轮缩放地图</var></span>
+    </div>
+</div>
+<script type="text/javascript">
+    (function () {
+        var mapConfig = editor.options.tiandituConfig || {};
+        var mapKey = window.UEDITOR_TIANDITU_KEY || mapConfig.key || '';
+        var serviceProxy = mapConfig.serviceProxy || '';
+        var defaultCity = mapConfig.city || "北京";
+        var defaultZoom = parseInt(mapConfig.zoom, 10) || 11;
+        var defaultWidth = parseInt(mapConfig.width, 10) || 0;
+        var defaultHeight = parseInt(mapConfig.height, 10) || 0;
+
+        var map, marker;
+        // 当前编辑的地图节点（iframe 或 静态图），用于「修改」时替换原节点
+        var mapNode = null;
+        var mapStyleStr = "";
+        var curLng = 116.397428, curLat = 39.90923, curZoom = defaultZoom;
+        var insertWidth = defaultWidth, insertHeight = defaultHeight;
+        var isDynamicNode = false;
+
+        // 常用城市中心坐标，供无搜索服务或仅填写城市时快速定位（CGCS2000 / WGS84 近似）
+        var cityCenters = {
+            "北京": [116.397428, 39.90923],
+            "上海": [121.473701, 31.230416],
+            "广州": [113.264385, 23.129112],
+            "深圳": [114.057868, 22.543099],
+            "杭州": [120.15507, 30.274085],
+            "南京": [118.796877, 32.060255],
+            "成都": [104.066541, 30.572269],
+            "重庆": [106.551557, 29.563031],
+            "武汉": [114.305392, 30.593099],
+            "西安": [108.939845, 34.341568],
+            "天津": [117.200983, 39.084158],
+            "苏州": [120.585315, 31.298886],
+            "长沙": [112.938814, 28.228209],
+            "郑州": [113.625351, 34.7466],
+            "青岛": [120.382615, 36.067082],
+            "济南": [117.120098, 36.6512],
+            "厦门": [118.089425, 24.479834],
+            "福州": [119.296494, 26.074507],
+            "合肥": [117.227211, 31.820571],
+            "昆明": [102.832891, 24.880095],
+            "沈阳": [123.431474, 41.805698],
+            "大连": [121.614682, 38.914003],
+            "哈尔滨": [126.642464, 45.756967],
+            "长春": [125.323542, 43.8178],
+            "石家庄": [114.502461, 38.045474],
+            "太原": [112.548879, 37.87059],
+            "南昌": [115.858197, 28.682992],
+            "南宁": [108.36654, 22.817002],
+            "贵阳": [106.630154, 26.647663],
+            "兰州": [103.83431, 36.061087],
+            "海口": [110.198312, 20.04422],
+            "拉萨": [91.132212, 29.660361],
+            "乌鲁木齐": [87.616848, 43.825592],
+            "呼和浩特": [111.74918, 40.84261],
+            "银川": [106.230909, 38.48719],
+            "西宁": [101.778216, 36.617099]
+        };
+
+        function trim(str) {
+            return (str || "").replace(/^\s+|\s+$/g, "");
+        }
+
+        function isPlaceholderKey(key) {
+            return !key || /请自行在|替换此占位符|YOUR_KEY|您的密钥|TK_HERE/i.test(key);
+        }
+
+        function getParam(url, name) {
+            var mat = new RegExp("[?#&]" + name + "=([^?#&]+)", "i").exec(url || "");
+            if (!mat) {
+                return "";
+            }
+            var val = mat[1];
+            try {
+                val = decodeURIComponent(val);
+            } catch (e) {
+            }
+            return val;
+        }
+
+        function splitPos(str) {
+            var mat = /(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/.exec(str || "");
+            if (!mat) {
+                return null;
+            }
+            return [parseFloat(mat[1]), parseFloat(mat[2])];
+        }
+
+        // 语言包取值（lang 由 internal.js 提供；window load 后 var 节点会被替换掉）
+        function getText(key, defaultValue) {
+            if (lang && lang.static && lang.static[key]) {
+                var val = lang.static[key];
+                return typeof val === "string" ? val : defaultValue;
+            }
+            return defaultValue;
+        }
+
+        function showMask(type, reason) {
+            var title, desc;
+            if (type === "loadfail") {
+                title = getText("lang_loadfail", "地图加载失败");
+                desc = getText("lang_loadfail_desc", "请检查网络是否可访问 api.tianditu.gov.cn，以及 Key 是否正确。");
+                if (reason) {
+                    desc = reason + "。" + desc;
+                }
+            } else {
+                title = getText("lang_nokey", "未配置天地图 Key，地图暂不可用");
+                desc = getText("lang_nokey_desc", "请在 ueditor.config.js 中配置 tiandituConfig.key（天地图开放平台 → 控制台 → 应用管理 → 创建浏览器端应用获取 Key）。");
+            }
+            $G("maskTitle").innerHTML = title;
+            $G("maskDesc").innerHTML = desc;
+            $G("maskLink").style.display = type === "loadfail" ? "none" : "";
+            $G("mapMask").style.display = "flex";
+        }
+
+        function hideMask() {
+            $G("mapMask").style.display = "none";
+        }
+
+        // 读取编辑器内已有的天地图节点，回填参数
+        function readMapNode() {
+            var node = editor.selection.getRange().getClosedNode();
+            if (!node || !node.getAttribute) {
+                return;
+            }
+            var tag = node.tagName,
+                src = node.getAttribute("src") || "",
+                isIframe = tag === "IFRAME" && domUtils.hasClass(node, "ueditor_tianditu"),
+                isImage = tag === "IMG" && /^https?:\/\/api\.tianditu\.gov\.cn\/staticimage/i.test(src);
+            if (!isIframe && !isImage) {
+                return;
+            }
+            mapNode = node;
+            mapStyleStr = node.style.cssText || "";
+            isDynamicNode = isIframe;
+            if (isPlaceholderKey(mapKey)) {
+                mapKey = getParam(src, "tk");
+            }
+            var pos = splitPos(getParam(src, "markers")) ||
+                splitPos(getParam(src, "center"));
+            if (pos) {
+                curLng = pos[0];
+                curLat = pos[1];
+            }
+            var zoom = parseInt(getParam(src, "zoom"), 10);
+            if (zoom) {
+                curZoom = zoom;
+            }
+            if (isIframe) {
+                insertWidth = parseInt(node.getAttribute("width"), 10) || insertWidth;
+                insertHeight = parseInt(node.getAttribute("height"), 10) || insertHeight;
+            } else {
+                insertWidth = parseInt(getParam(src, "width"), 10) || insertWidth;
+                insertHeight = parseInt(getParam(src, "height"), 10) || insertHeight;
+            }
+        }
+
+        function updatePos(lnglat) {
+            if (!lnglat) {
+                return;
+            }
+            $G("lnglat").innerHTML = Number(lnglat.lng).toFixed(6) + ", " + Number(lnglat.lat).toFixed(6);
+        }
+
+        function loadTianditu(callback, onError) {
+            if (window.T && window.T.Map && window.T.LngLat) {
+                callback();
+                return;
+            }
+            var finished = false;
+            var timer = setTimeout(function () {
+                if (!finished) {
+                    finished = true;
+                    onError("天地图脚本加载超时");
+                }
+            }, 8000);
+            var script = document.createElement("script");
+            script.src = "https://api.tianditu.gov.cn/api?v=4.0&tk=" + encodeURIComponent(mapKey);
+            script.onload = function () {
+                if (finished) {
+                    return;
+                }
+                finished = true;
+                clearTimeout(timer);
+                if (window.T && window.T.Map) {
+                    callback();
+                } else {
+                    onError("天地图脚本加载失败");
+                }
+            };
+            script.onerror = function () {
+                if (finished) {
+                    return;
+                }
+                finished = true;
+                clearTimeout(timer);
+                onError("无法连接 api.tianditu.gov.cn");
+            };
+            document.head.appendChild(script);
+        }
+
+        function createMap() {
+            map = new T.Map("container");
+            map.centerAndZoom(new T.LngLat(curLng, curLat), curZoom);
+            map.addControl(new T.Control.Zoom());
+            map.addControl(new T.Control.Scale());
+            marker = new T.Marker(new T.LngLat(curLng, curLat));
+            try {
+                marker.enableDragging();
+            } catch (e) {
+            }
+            map.addOverLay(marker);
+
+            map.addEventListener("click", function (e) {
+                if (!e || !e.lnglat) {
+                    return;
+                }
+                marker.setLngLat(e.lnglat);
+                updatePos(e.lnglat);
+            });
+            marker.addEventListener("dragend", function (e) {
+                if (e && e.lnglat) {
+                    updatePos(e.lnglat);
+                } else {
+                    updatePos(marker.getLngLat());
+                }
+            });
+            updatePos(marker.getLngLat());
+        }
+
+        function initSearch() {
+            $G("city").value = defaultCity;
+            $G("address").value = "";
+
+            $G("btnSearch").onclick = doSearch;
+            $G("address").onkeydown = function (evt) {
+                evt = evt || window.event;
+                if (evt.keyCode === 13) {
+                    doSearch();
+                }
+            };
+            $G("city").onkeydown = $G("address").onkeydown;
+            $focus($G("address"));
+        }
+
+        function setPosition(lng, lat, zoom) {
+            var lnglat = new T.LngLat(lng, lat);
+            marker.setLngLat(lnglat);
+            updatePos(lnglat);
+            if (zoom) {
+                map.panTo(lnglat, Math.max(map.getZoom(), zoom));
+                if (map.getZoom() < zoom) {
+                    map.setZoom(zoom);
+                }
+            } else {
+                map.panTo(lnglat);
+            }
+        }
+
+        // 请求天地图 Web 服务（配置 serviceProxy 时走同源代理，避免跨域与前端明文 Key）
+        function requestJson(url, onSuccess, onError) {
+            var finished = false;
+            var timer = setTimeout(function () {
+                if (!finished) {
+                    finished = true;
+                    onError("服务请求超时");
+                }
+            }, 6000);
+            function done(err, data) {
+                if (finished) {
+                    return;
+                }
+                finished = true;
+                clearTimeout(timer);
+                if (err) {
+                    onError(err);
+                } else {
+                    onSuccess(data);
+                }
+            }
+            if (window.fetch) {
+                fetch(url, {method: "GET"}).then(function (res) {
+                    if (!res.ok) {
+                        throw new Error("HTTP " + res.status);
+                    }
+                    return res.json();
+                }).then(function (data) {
+                    done(null, data);
+                }).catch(function (err) {
+                    done(err && err.message ? err.message : "网络错误");
+                });
+            } else if (window.XMLHttpRequest) {
+                var xhr = new XMLHttpRequest();
+                xhr.open("GET", url, true);
+                xhr.onreadystatechange = function () {
+                    if (xhr.readyState !== 4) {
+                        return;
+                    }
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            done(null, JSON.parse(xhr.responseText));
+                        } catch (e) {
+                            done("服务响应解析失败");
+                        }
+                    } else {
+                        done("HTTP " + xhr.status);
+                    }
+                };
+                xhr.onerror = function () {
+                    done("网络错误");
+                };
+                xhr.send();
+            } else {
+                done("当前浏览器不支持天地图检索服务");
+            }
+        }
+
+        function serviceBase() {
+            return serviceProxy ? serviceProxy.replace(/\/+$/, "") : "https://api.tianditu.gov.cn";
+        }
+
+        function authParam() {
+            return serviceProxy ? "" : "&tk=" + encodeURIComponent(mapKey);
+        }
+
+        // 地名搜索服务（/v2/search，queryType=1 普通搜索），失败后回退地理编码
+        function searchPoi(city, keyword, onFound, onMiss, onFail) {
+            var keyWord = city && keyword.indexOf(city) !== 0 ? city + " " + keyword : keyword;
+            var postStr = JSON.stringify({
+                keyWord: keyWord,
+                level: 15,
+                mapBound: "-180,-90,180,90",
+                queryType: 1,
+                count: 10,
+                start: 0
+            });
+            var url = serviceBase() + "/v2/search?postStr=" + encodeURIComponent(postStr) + "&type=query" + authParam();
+            requestJson(url, function (data) {
+                var pois = data && data.pois;
+                if (pois && pois.length) {
+                    for (var i = 0; i < pois.length; i++) {
+                        var pos = splitPos(pois[i].lonlat);
+                        if (pos) {
+                            onFound(pos[0], pos[1]);
+                            return;
+                        }
+                    }
+                }
+                geocode(city, keyword, onFound, onMiss, onFail);
+            }, function (reason) {
+                onFail(reason);
+            });
+        }
+
+        // 地理编码 V2.0（结构化地址 → 坐标）
+        function geocode(city, keyword, onFound, onMiss, onFail) {
+            var keyWord = city && keyword.indexOf(city) !== 0 ? city + keyword : keyword;
+            var ds = JSON.stringify({keyWord: keyWord});
+            var url = serviceBase() + "/geocoder?ds=" + encodeURIComponent(ds) + authParam();
+            requestJson(url, function (data) {
+                var loc = data && (data.location || (data.result && data.result.location));
+                var pos = loc && splitPos((loc.lon !== undefined ? loc.lon : loc.lng) + "," + loc.lat);
+                if (data && String(data.status) === "0" && pos) {
+                    onFound(pos[0], pos[1]);
+                } else {
+                    onMiss();
+                }
+            }, function (reason) {
+                onFail(reason);
+            });
+        }
+
+        function doSearch() {
+            var city = trim($G("city").value),
+                keyword = trim($G("address").value);
+            if (!city && !keyword) {
+                alert(lang.cityMsg);
+                return;
+            }
+            // 只填城市时按内置城市表直接定位，避免不必要的服务调用
+            if (keyword === "") {
+                var center = cityCenters[city];
+                if (center) {
+                    setPosition(center[0], center[1], 11);
+                    return;
+                }
+            }
+            var searchKey = keyword || city;
+            var located = false;
+            searchPoi(city, searchKey, function (lng, lat) {
+                located = true;
+                setPosition(lng, lat, 15);
+            }, function () {
+                located = true;
+                var center = cityCenters[city];
+                if (center && !keyword) {
+                    setPosition(center[0], center[1], 11);
+                } else {
+                    alert(lang.errorMsg);
+                }
+            }, function (reason) {
+                located = true;
+                var center = cityCenters[city];
+                if (center) {
+                    setPosition(center[0], center[1], 11);
+                    alert(getText("lang_searchfail", "天地图检索服务暂不可用，已定位到城市中心。如需按地点检索，请配置 tiandituConfig.serviceProxy 走后端代理。") +
+                        (reason ? "（" + reason + "）" : ""));
+                } else {
+                    alert(getText("lang_searchfail", "天地图检索服务暂不可用，请配置 tiandituConfig.serviceProxy 走后端代理。") +
+                        (reason ? "（" + reason + "）" : ""));
+                }
+            });
+        }
+
+        function buildDynamicHtml() {
+            var center = map.getCenter(),
+                size = map.getSize(),
+                pos = marker.getLngLat(),
+                width = Math.round(size.x || size.width || insertWidth) || 640,
+                height = Math.round(size.y || size.height || insertHeight) || 340,
+                params = [
+                    "center=" + center.lng + "," + center.lat,
+                    "zoom=" + map.getZoom(),
+                    "width=" + width,
+                    "height=" + height,
+                    "markers=" + pos.lng + "," + pos.lat
+                ];
+            if (!isPlaceholderKey(mapKey)) {
+                params.push("tk=" + encodeURIComponent(mapKey));
+            }
+            var base = editor.options.UEDITOR_CORS_URL || editor.options.UEDITOR_HOME_URL || "/";
+            base = base.replace(/\/+$/, "") + "/";
+            var url = base + "dialogs/tianditu/show.html#" + params.join("&");
+            return '<iframe class="ueditor_tianditu" src="' + url + '" width="' + width + '" height="' + height + '"' +
+                ' frameborder="0" scrolling="no"' + (mapStyleStr ? ' style="' + mapStyleStr + '"' : '') + '></iframe>';
+        }
+
+        function buildStaticHtml() {
+            var center = map.getCenter(),
+                size = map.getSize(),
+                pos = marker.getLngLat(),
+                width = Math.round(size.x || size.width || insertWidth) || 640,
+                height = Math.round(size.y || size.height || insertHeight) || 340,
+                zoom = Math.min(map.getZoom(), 18),
+                query = {
+                    center: center.lng + "," + center.lat,
+                    width: String(width),
+                    height: String(height),
+                    zoom: String(zoom),
+                    layers: "vec_c,cva_c",
+                    markers: pos.lng + "," + pos.lat,
+                    markerStyles: "l,A"
+                };
+            if (!isPlaceholderKey(mapKey)) {
+                query.tk = mapKey;
+            }
+            var pairs = [];
+            for (var name in query) {
+                if (query.hasOwnProperty(name)) {
+                    pairs.push(encodeURIComponent(name) + "=" + encodeURIComponent(query[name]));
+                }
+            }
+            var url = "https://api.tianditu.gov.cn/staticimage?" + pairs.join("&");
+            return '<img src="' + url + '" width="' + width + '" height="' + height + '"' +
+                (mapStyleStr ? ' style="' + mapStyleStr + '"' : '') + '/>';
+        }
+
+        function insertMap() {
+            if (!map || !marker) {
+                alert(lang.noKeyMsg);
+                return false;
+            }
+            var html = $G("is_dynamic").checked ? buildDynamicHtml() : buildStaticHtml();
+            if (mapNode) {
+                var div = editor.document.createElement("div");
+                div.innerHTML = html;
+                var newNode = div.firstChild;
+                mapNode.parentNode.insertBefore(newNode, mapNode);
+                domUtils.remove(mapNode);
+                mapNode = null;
+            } else {
+                editor.execCommand("inserthtml", html);
+            }
+        }
+
+        dialog.onok = function () {
+            return insertMap();
+        };
+
+        readMapNode();
+
+        // 容器尺寸：编辑已有地图时沿用原尺寸，否则使用配置尺寸
+        if (insertWidth) {
+            $G("mapWarp").style.width = insertWidth + 24 + "px";
+            $G("container").parentNode.style.width = insertWidth + "px";
+        }
+        if (insertHeight) {
+            $G("container").parentNode.style.height = insertHeight + "px";
+        }
+        // 编辑已有动态地图时保持动态模式；否则取配置，默认插入动态地图
+        $G("is_dynamic").checked = mapNode ? isDynamicNode : mapConfig.dynamic !== false;
+
+        if (isPlaceholderKey(mapKey)) {
+            showMask("nokey");
+            $G("btnSearch").onclick = function () {
+                alert(lang.noKeyMsg);
+            };
+            return;
+        }
+
+        $G("container").innerHTML = '<div class="map-loading">天地图加载中...</div>';
+        loadTianditu(function () {
+            try {
+                hideMask();
+                $G("container").innerHTML = "";
+                createMap();
+                initSearch();
+            } catch (e) {
+                showMask("loadfail", "天地图初始化异常：" + (e && e.message ? e.message : ""));
+            }
+        }, function (reason) {
+            showMask("loadfail", reason);
+        });
+    })();
+</script>
+</body>
+</html>

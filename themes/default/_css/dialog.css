@@ -254,6 +254,13 @@
     overflow: hidden;
 }
 
+/*tianditu-dialog*/
+.edui-default .edui-for-tianditu .edui-dialog-content {
+    width: 640px;
+    height: 440px;
+    overflow: hidden;
+}
+
 /*video-dialog*/
 .edui-default .edui-for-insertvideo .edui-dialog-content {
     width: 590px;

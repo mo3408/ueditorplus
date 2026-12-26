@@ -79,6 +79,7 @@ UE.I18N['en'] = {
         'pagebreak': 'PageBreak',
         'insertframe': 'Iframe',
         'map': 'Map',
+        'tianditu': 'Tianditu Map',
         'imagenone': 'Default',
         'imageleft': 'ImageLeft',
         'imageright': 'ImageRight',
@@ -598,6 +599,23 @@ UE.I18N['en'] = {
         'cityMsg': 'Please enter a city',
         'errorMsg': 'Sorry, the location was not found!',
         'noKeyMsg': 'AMap key is not configured, unable to insert a map. Please set mapConfig.key in ueditor.config.js'
+    },
+    tianditu: {
+        'static': {
+            'lang_city': 'City:',
+            'lang_address': 'Place:',
+            'lang_search': 'Search',
+            'lang_dynamicmap': 'Insert dynamic map',
+            'lang_clicktip': 'Click the map to move the marker; drag and scroll to zoom',
+            'lang_nokey': 'Tianditu key is not configured',
+            'lang_nokey_desc': 'Please set tiandituConfig.key in ueditor.config.js (Tianditu Open Platform -> Console -> Application Management -> Create a browser-side application).',
+            'lang_loadfail': 'Failed to load the map',
+            'lang_loadfail_desc': 'Please check whether api.tianditu.gov.cn is reachable and whether the key / domain whitelist is correct.',
+            'lang_searchfail': 'Tianditu search service is unavailable. Configure tiandituConfig.serviceProxy to proxy requests via your backend.'
+        },
+        'cityMsg': 'Please enter a city',
+        'errorMsg': 'Sorry, the location was not found!',
+        'noKeyMsg': 'Tianditu key is not configured, unable to insert a map. Please set tiandituConfig.key in ueditor.config.js'
     },
     link: {
         'static': {

@@ -1050,6 +1050,18 @@ div.edui-box {
     background-repeat: no-repeat;
 }
 
+/* 天地图：蓝色定位图标，仅作用于工具栏按钮，避免覆盖弹窗关闭按钮 */
+.edui-default .edui-button.edui-for-tianditu .edui-icon:before {
+    content: "";
+}
+
+.edui-default .edui-button.edui-for-tianditu .edui-icon {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%232b7fd4'/%3E%3Cpath d='M12 4.5a5 5 0 0 0-5 5c0 3.6 5 10 5 10s5-6.4 5-10a5 5 0 0 0-5-5zm0 7.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z' fill='%23fff'/%3E%3C/svg%3E");
+    background-size: 18px 18px;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+
 /*splitbutton*/
 .edui-default .edui-toolbar .edui-splitbutton-body .edui-arrow,
 .edui-default .edui-toolbar .edui-menubutton-body .edui-arrow {
@@ -1540,6 +1552,13 @@ div.edui-box {
 
 /*map-dialog*/
 .edui-default .edui-for-map .edui-dialog-content {
+    width: 640px;
+    height: 440px;
+    overflow: hidden;
+}
+
+/*tianditu-dialog*/
+.edui-default .edui-for-tianditu .edui-dialog-content {
     width: 640px;
     height: 440px;
     overflow: hidden;

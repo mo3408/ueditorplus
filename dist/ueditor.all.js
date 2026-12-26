@@ -7491,7 +7491,7 @@ var fillCharReg = new RegExp(domUtils.fillChar, "g");
                         me.options.lang +
                         "/" +
                         me.options.lang +
-                        ".js?f4fd7f9f",
+                        ".js?464bc06c",
                     tag: "script",
                     type: "text/javascript",
                     defer: "defer"
@@ -35027,6 +35027,7 @@ UE.ui = baidu.editor.ui = {};
         attachment: "~/dialogs/attachment/attachment.html?1ef2a52b",
         insertframe: "~/dialogs/insertframe/insertframe.html?e6bab915",
         map: "~/dialogs/map/map.html?468e51c9",
+        tianditu: "~/dialogs/tianditu/map.html?d9945194",
         edittip: "~/dialogs/table/edittip.html?7f922949",
         edittable: "~/dialogs/table/edittable.html?c2a698ec",
         edittd: "~/dialogs/table/edittd.html?e110da33",
@@ -35045,6 +35046,7 @@ UE.ui = baidu.editor.ui = {};
             "insertimage",
             "insertframe",
             "map",
+            "tianditu",
             "wordimage",
             "insertvideo",
             "insertaudio",
@@ -36270,6 +36272,10 @@ UE.ui = baidu.editor.ui = {};
                         editor.selection.getRange().selectNode(frame).select();
                         editor.ui._dialogs.mapDialog.open();
                         popup.hide();
+                    } else if (domUtils.hasClass(frame, "ueditor_tianditu")) {
+                        editor.selection.getRange().selectNode(frame).select();
+                        editor.ui._dialogs.tiandituDialog.open();
+                        popup.hide();
                     } else {
                         editor.ui._dialogs.insertframeDialog.open();
                         popup.hide();
@@ -36365,6 +36371,15 @@ UE.ui = baidu.editor.ui = {};
                             )
                         ) {
                             dialogName = "mapDialog";
+                        }
+                        // 天地图静态图走天地图对话框
+                        if (
+                            dialogs.tiandituDialog &&
+                            /^https?:\/\/api\.tianditu\.gov\.cn\/staticimage/i.test(
+                                closedNode.getAttribute("src") || ""
+                            )
+                        ) {
+                            dialogName = "tiandituDialog";
                         }
                         // if (img.getAttribute("data-word-image")) {
                         //   //todo 放到dialog去做查询
@@ -36923,7 +36938,7 @@ UE.ui = baidu.editor.ui = {};
         editor.options.editor = editor;
         utils.loadFile(document, {
             href:
-                editor.options.themePath + editor.options.theme + "/css/ueditor.css?2d0b15a4",
+                editor.options.themePath + editor.options.theme + "/css/ueditor.css?c7a47209",
             tag: "link",
             type: "text/css",
             rel: "stylesheet"

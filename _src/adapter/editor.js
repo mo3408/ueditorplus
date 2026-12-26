@@ -236,6 +236,10 @@
                         editor.selection.getRange().selectNode(frame).select();
                         editor.ui._dialogs.mapDialog.open();
                         popup.hide();
+                    } else if (domUtils.hasClass(frame, "ueditor_tianditu")) {
+                        editor.selection.getRange().selectNode(frame).select();
+                        editor.ui._dialogs.tiandituDialog.open();
+                        popup.hide();
                     } else {
                         editor.ui._dialogs.insertframeDialog.open();
                         popup.hide();
@@ -331,6 +335,15 @@
                             )
                         ) {
                             dialogName = "mapDialog";
+                        }
+                        // 天地图静态图走天地图对话框
+                        if (
+                            dialogs.tiandituDialog &&
+                            /^https?:\/\/api\.tianditu\.gov\.cn\/staticimage/i.test(
+                                closedNode.getAttribute("src") || ""
+                            )
+                        ) {
+                            dialogName = "tiandituDialog";
                         }
                         // if (img.getAttribute("data-word-image")) {
                         //   //todo 放到dialog去做查询

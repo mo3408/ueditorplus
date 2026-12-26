@@ -80,6 +80,7 @@ UE.I18N['zh-cn'] = {
         'pagebreak': '分页',
         'insertframe': '插入Iframe',
         'map': '高德地图',
+        'tianditu': '天地图',
         'imagenone': '默认',
         'imageleft': '左浮动',
         'imageright': '右浮动',
@@ -679,6 +680,23 @@ UE.I18N['zh-cn'] = {
         'cityMsg': '请先填写城市',
         'errorMsg': '抱歉，找不到该位置！',
         'noKeyMsg': '未配置高德地图 Key，无法插入地图，请在 ueditor.config.js 中配置 mapConfig.key'
+    },
+    'tianditu': {
+        'static': {
+            'lang_city': '城市：',
+            'lang_address': '地点：',
+            'lang_search': '搜索',
+            'lang_dynamicmap': '插入动态地图',
+            'lang_clicktip': '点击地图可移动标注，拖动、滚轮缩放地图',
+            'lang_nokey': '未配置天地图 Key，地图暂不可用',
+            'lang_nokey_desc': '请在 ueditor.config.js 中配置 tiandituConfig.key：天地图开放平台 → 控制台 → 应用管理 → 创建浏览器端应用获取 Key。',
+            'lang_loadfail': '地图加载失败',
+            'lang_loadfail_desc': '请检查网络是否可访问 api.tianditu.gov.cn，以及 Key 与域名白名单是否正确。',
+            'lang_searchfail': '天地图检索服务暂不可用，如需按地点检索请配置 tiandituConfig.serviceProxy 走后端代理。'
+        },
+        'cityMsg': '请先填写城市',
+        'errorMsg': '抱歉，找不到该位置！',
+        'noKeyMsg': '未配置天地图 Key，无法插入地图，请在 ueditor.config.js 中配置 tiandituConfig.key'
     },
     'link': {
         'static': {
