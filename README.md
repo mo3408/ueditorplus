@@ -3,8 +3,7 @@
 [![star](https://gitee.com/mo3408/ueditorplus/badge/star.svg)](https://gitee.com/mo3408/ueditorplus)
 [![star](https://img.shields.io/github/stars/mo3408/ueditorplus.svg)](https://github.com/mo3408/ueditorplus)
 
-> 基于 UEditor 二次开发的富文本编辑器，版本 `4.5.0`
-
+> 基于 UEditor 二次开发的富文本编辑器
 UEditorPlus 在 UEditor 的基础上重构了界面与交互，补齐了上传、排版、地图、公式、AI 助手等现代编辑场景，同时保持原有 API 与配置方式兼容，可低成本替换现有项目中的 UEditor。
 
 ## 目录
