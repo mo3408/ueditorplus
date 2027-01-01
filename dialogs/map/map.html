@@ -8,74 +8,267 @@
     <style type="text/css">
         .map-warp {
             width: 640px;
-            padding: 12px 12px 8px;
+            padding: 14px 14px 10px;
             box-sizing: border-box;
-            color: #333;
+            color: #334155;
+            background: linear-gradient(180deg, #f8fbff 0%, #fafcff 100%);
         }
 
-        .map-toolbar {
+        .map-header {
             display: flex;
             align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .map-badge {
+            display: inline-flex;
+            align-items: center;
+            height: 26px;
+            padding: 0 10px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #1677ff, #0958d9);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .3px;
+            box-shadow: 0 2px 6px rgba(22, 119, 255, .25);
+        }
+
+        .map-header-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .map-header-sub {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .map-dynamic {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #475569;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .map-dynamic input {
+            margin: 0;
+            accent-color: var(--edui-primary-color);
+            vertical-align: -1px;
+        }
+
+        .map-search-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
             margin-bottom: 10px;
         }
 
-        .map-toolbar .map-label {
+        .map-label {
             flex: none;
-            margin-right: 6px;
-            color: #666;
+            font-size: 12px;
+            color: #64748b;
         }
 
         .map-input {
-            height: 26px;
-            padding: 0 8px;
-            margin-right: 10px;
-            border: 1px solid #dcdcdc;
-            border-radius: 3px;
+            height: 30px;
+            padding: 0 10px;
+            border: 1px solid #dbe3ee;
+            border-radius: 6px;
             background: #fff;
             box-sizing: border-box;
-            line-height: 26px;
+            line-height: 28px;
             outline: none;
             font-size: 13px;
+            color: #1e293b;
+            transition: border-color .15s, box-shadow .15s;
+        }
+
+        .map-input::placeholder {
+            color: #a9b5c6;
         }
 
         .map-input:focus {
             border-color: var(--edui-primary-color);
+            box-shadow: 0 0 0 3px rgba(24, 144, 255, .12);
         }
 
         #city {
-            width: 82px;
+            width: 76px;
+            flex: none;
+        }
+
+        .map-address-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 0;
         }
 
         #address {
-            width: 180px;
+            width: 100%;
+            padding-right: 24px;
         }
 
-        .map-toolbar .btn {
-            flex: none;
-            margin-right: 12px;
+        .map-suggest {
+            display: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 34px;
+            z-index: 30;
+            max-height: 220px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, .14);
         }
 
-        .map-dynamic {
-            flex: none;
-            margin-left: auto;
+        .map-suggest-item {
+            padding: 8px 10px;
             cursor: pointer;
-            color: #666;
-            white-space: nowrap;
+            border-bottom: 1px solid #f1f5f9;
         }
 
-        .map-dynamic input {
-            vertical-align: -2px;
-            margin: 0 4px 0 0;
+        .map-suggest-item:last-child {
+            border-bottom: none;
+        }
+
+        .map-suggest-item:hover,
+        .map-suggest-item.active {
+            background: #eff6ff;
+        }
+
+        .map-suggest-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1e293b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .map-suggest-name em {
+            font-style: normal;
+            color: var(--edui-primary-color);
+        }
+
+        .map-suggest-addr {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .map-suggest-empty {
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .btn-search {
+            flex: none;
+            height: 30px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #1677ff, #0958d9);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 30px;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(22, 119, 255, .25);
+        }
+
+        .btn-search:hover {
+            filter: brightness(1.06);
+            color: #fff;
+        }
+
+        .map-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 12px;
+            margin-bottom: 10px;
+        }
+
+        .map-field {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .map-field .map-input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .map-field-cover {
+            grid-column: 1 / -1;
+        }
+
+        .map-cover-thumb {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #dbe3ee;
+            border-radius: 5px;
+            background: #f1f5f9;
+            overflow: hidden;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .map-cover-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .btn-upload {
+            flex: none;
+            height: 30px;
+            padding: 0 11px;
+            border: 1px solid #bfdbfe;
+            border-radius: 6px;
+            background: #eff6ff;
+            color: #0958d9;
+            font-size: 12px;
+            line-height: 28px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-upload:hover {
+            background: #dbeafe;
         }
 
         .map-container {
             position: relative;
             width: 100%;
-            height: 340px;
-            border: 1px solid #e5e5e5;
-            border-radius: 3px;
+            height: 300px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
             overflow: hidden;
-            background: #f5f6f7;
+            background: #f1f5f9;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
         }
 
         #container {
@@ -89,9 +282,70 @@
             justify-content: center;
             width: 100%;
             height: 100%;
-            color: #999;
+            color: #94a3b8;
             font-family: -apple-system, "Microsoft YaHei", sans-serif;
             font-size: 13px;
+        }
+
+        .map-preview-card {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            max-width: calc(100% - 20px);
+            padding: 6px 12px 6px 6px;
+            background: rgba(255, 255, 255, .95);
+            border: 1px solid rgba(226, 232, 240, .95);
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .12);
+            cursor: pointer;
+        }
+
+        .map-preview-thumb {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            overflow: hidden;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .map-preview-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .map-preview-text {
+            min-width: 0;
+        }
+
+        .map-preview-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .map-preview-addr {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 280px;
         }
 
         .map-mask {
@@ -103,9 +357,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f7f8fa;
+            background: #f8fafc;
             text-align: center;
-            z-index: 10;
+            z-index: 10000;
         }
 
         .map-mask-inner {
@@ -115,60 +369,81 @@
 
         .map-mask-title {
             font-size: 14px;
-            font-weight: bold;
-            color: #333;
+            font-weight: 600;
+            color: #0f172a;
             margin-bottom: 8px;
         }
 
         .map-mask-desc {
             font-size: 12px;
             line-height: 20px;
-            color: #888;
+            color: #64748b;
             margin-bottom: 12px;
-        }
-
-        .map-mask-desc code {
-            padding: 1px 4px;
-            border-radius: 2px;
-            background: #eceef1;
-            color: #d4380d;
-            font-family: Consolas, Monaco, monospace;
         }
 
         .map-footer {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 24px;
-            margin-top: 6px;
-            color: #999;
-            font-size: 12px;
+            margin-top: 8px;
+            color: #94a3b8;
+            font-size: 11px;
         }
 
         #lnglat {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: #f1f5f9;
+            color: #475569;
             font-family: Consolas, Monaco, monospace;
         }
 
         .map-tip-text {
-            margin-left: 12px;
             text-align: right;
         }
     </style>
 </head>
 <body>
 <div class="map-warp" id="mapWarp">
-    <div class="map-toolbar">
-        <span class="map-label"><var id="lang_city">城市：</var></span>
-        <input id="city" class="map-input" type="text" value=""/>
-        <span class="map-label"><var id="lang_address">地点：</var></span>
-        <input id="address" class="map-input" type="text" value="" autocomplete="off"/>
-        <a href="javascript:void(0)" class="btn primary sm" id="btnSearch"><var id="lang_search">搜索</var></a>
+    <div class="map-header">
+        <span class="map-badge">高德地图</span>
+        <span class="map-header-title" id="lang_map_title">位置标注</span>
+        <span class="map-header-sub">搜索地点后自动带出名称与地址</span>
         <label class="map-dynamic" for="is_dynamic">
             <input id="is_dynamic" type="checkbox" checked/><span><var id="lang_dynamicmap">插入动态地图</var></span>
         </label>
     </div>
+    <div class="map-search-row">
+        <span class="map-label"><var id="lang_city">城市：</var></span>
+        <input id="city" class="map-input" type="text" value=""/>
+        <span class="map-label"><var id="lang_address">地点：</var></span>
+        <div class="map-address-wrap">
+            <input id="address" class="map-input" type="text" value="" placeholder="输入地点自动搜索" autocomplete="off"/>
+            <div class="map-suggest" id="suggestBox"></div>
+        </div>
+        <a href="javascript:void(0)" class="btn-search" id="btnSearch"><var id="lang_search">搜索</var></a>
+    </div>
+    <div class="map-fields">
+        <div class="map-field">
+            <span class="map-label"><var id="lang_company">名称：</var></span>
+            <input id="company" class="map-input" type="text" value="" placeholder="留空自动显示地点名称"/>
+        </div>
+        <div class="map-field">
+            <span class="map-label"><var id="lang_companyaddress">地址：</var></span>
+            <input id="companyAddress" class="map-input" type="text" value="" placeholder="留空自动显示地点地址"/>
+        </div>
+        <div class="map-field map-field-cover">
+            <span class="map-label"><var id="lang_cover">封面图：</var></span>
+            <span class="map-cover-thumb" id="coverThumb">图</span>
+            <input id="cover" class="map-input" type="text" value="" placeholder="图片地址，或点击右侧上传"/>
+            <a href="javascript:void(0)" class="btn-upload" id="btnUploadCover"><var id="lang_upload">上传</var></a>
+            <input type="file" id="coverFile" accept="image/*" style="display:none;"/>
+        </div>
+    </div>
     <div class="map-container">
         <div id="container"></div>
+        <div class="map-preview-card" id="infoPreview" title="点击显示信息窗"></div>
         <div class="map-mask" id="mapMask" style="display:none;">
             <div class="map-mask-inner">
                 <div class="map-mask-title" id="maskTitle"></div>
@@ -188,21 +463,181 @@
         var mapConfig = editor.options.mapConfig || {};
         var mapKey = mapConfig.key || '';
         var mapSecurityCode = mapConfig.securityJsCode || '';
+        // 高德静态图属于 Web 服务，与 Web端 JS API Key 不通用；未单独配置时自动降级为静态展示页
+        var staticMapKey = mapConfig.staticMapKey || '';
+        var staticMapSecurityCode = mapConfig.staticMapSecurityCode || mapSecurityCode;
         var defaultCity = mapConfig.city || "北京";
         var defaultZoom = parseInt(mapConfig.zoom, 10) || 11;
-        var defaultWidth = parseInt(mapConfig.width, 10) || 0;
-        var defaultHeight = parseInt(mapConfig.height, 10) || 0;
+        var defaultWidth = parseInt(mapConfig.width, 10) || 640;
+        var defaultHeight = parseInt(mapConfig.height, 10) || 340;
 
-        var map, marker, placeSearch, geocoder;
+        var map, marker, placeSearch, geocoder, infoWindow, suppressMapClick = false;
         // 当前编辑的地图节点（iframe 或 静态图），用于「修改」时替换原节点
         var mapNode = null;
         var mapStyleStr = "";
         var curLng = 116.397428, curLat = 39.90923, curZoom = defaultZoom;
         var insertWidth = defaultWidth, insertHeight = defaultHeight;
         var isDynamicNode = false;
+        // 当前地点信息（搜索结果或逆地理编码结果），用于未填写名称/地址时自动展示
+        var placeName = "", placeAddress = "";
+        var companyAuto = true, addressAuto = true;
+        var suggestTimer = null, suggestItems = [], suggestActive = -1, suggestSeq = 0;
+        var reverseTimer = null, reverseSeq = 0;
 
         function trim(str) {
             return (str || "").replace(/^\s+|\s+$/g, "");
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function safeImageUrl(url) {
+            var s = trim(url);
+            if (!/^(https?:\/\/|data:image\/)/i.test(s)) {
+                return "";
+            }
+            return escapeHtml(s);
+        }
+
+        function buildInfoHtml(info) {
+            var title = trim(info.company), addr = trim(info.address);
+            var img = safeImageUrl(info.cover);
+            if (!title && !addr && !img) {
+                return "";
+            }
+            var css = "width:240px;box-sizing:border-box;background:#fff;border:1px solid #e2e8f0;" +
+                "border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.16);" +
+                "font-family:-apple-system,'Microsoft YaHei',sans-serif;color:#334155;";
+            var html = '<div style="' + css + '">';
+            if (img) {
+                html += '<div style="height:96px;background:#f1f5f9;overflow:hidden;">' +
+                    '<img src="' + img + '" alt="" style="display:block;width:100%;height:96px;object-fit:cover;"' +
+                    ' onerror="this.parentNode.parentNode.querySelector(\'.map-info-body\').style.paddingTop=\'10px\';this.parentNode.style.display=\'none\'"/></div>';
+            }
+            html += '<div class="map-info-body" style="padding:10px 12px;">';
+            if (title) {
+                html += '<div style="font-size:14px;font-weight:600;color:#0f172a;line-height:1.4;word-break:break-word;">' +
+                    '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#1677ff;margin-right:7px;vertical-align:2px;"></span>' +
+                    escapeHtml(title) + "</div>";
+            }
+            if (addr) {
+                html += '<div style="font-size:12px;color:#64748b;line-height:1.5;margin-top:5px;word-break:break-word;">' +
+                    escapeHtml(addr) + "</div>";
+            }
+            html += "</div></div>";
+            return html;
+        }
+
+        function getCompanyInfo() {
+            return {
+                company: trim($G("company").value) || placeName || trim($G("city").value) || "当前位置",
+                cover: trim($G("cover").value),
+                address: trim($G("companyAddress").value) || placeAddress,
+                poiName: placeName,
+                poiAddress: placeAddress
+            };
+        }
+
+        function buildMarkerLabel() {
+            var info = getCompanyInfo();
+            return {
+                content: escapeHtml(info.company || "当前位置"),
+                direction: "top",
+                offset: new AMap.Pixel(0, -10),
+                style: {
+                    background: "#fff",
+                    border: "1px solid #dbe3ee",
+                    borderRadius: "4px",
+                    padding: "2px 7px",
+                    color: "#0f172a",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    whiteSpace: "nowrap",
+                    boxShadow: "0 2px 6px rgba(15,23,42,.12)"
+                }
+            };
+        }
+
+        function updatePreview() {
+            var info = getCompanyInfo();
+            var img = safeImageUrl(info.cover);
+            var thumb = $G("coverThumb");
+            if (thumb) {
+                thumb.innerHTML = img ? '<img src="' + img + '" alt="" onerror="this.parentNode.textContent=\'图\'"/>' : "图";
+            }
+            var card = $G("infoPreview");
+            if (card) {
+                card.innerHTML =
+                    '<div class="map-preview-thumb">' + (img ? '<img src="' + img + '" alt="" onerror="this.parentNode.textContent=\'图\'"/>' : "图") + '</div>' +
+                    '<div class="map-preview-text">' +
+                    '<div class="map-preview-name">' + escapeHtml(info.company) + '</div>' +
+                    '<div class="map-preview-addr">' + escapeHtml(info.address || "点击地图选择位置") + '</div>' +
+                    '</div>';
+                card.style.display = "flex";
+            }
+            if (marker && marker.setLabel) {
+                try {
+                    marker.setLabel(buildMarkerLabel());
+                } catch (e) {
+                }
+            }
+            if (infoWindow && map) {
+                var html = buildInfoHtml(info);
+                if (html) {
+                    infoWindow.setContent(html);
+                }
+            }
+        }
+
+        function setPlaceInfo(name, addr) {
+            name = trim(name);
+            addr = trim(addr);
+            if (name === "undefined" || name === "null") {
+                name = "";
+            }
+            if (addr === "undefined" || addr === "null") {
+                addr = "";
+            }
+            if (name) {
+                placeName = name;
+                if (companyAuto) {
+                    $G("company").value = name;
+                }
+            }
+            if (addr) {
+                placeAddress = addr;
+                if (addressAuto) {
+                    $G("companyAddress").value = addr;
+                }
+            }
+            updatePreview();
+        }
+
+        function openCompanyInfo(pos) {
+            var html = buildInfoHtml(getCompanyInfo());
+            if (!html) {
+                return;
+            }
+            if (!infoWindow) {
+                infoWindow = new AMap.InfoWindow({
+                    offset: new AMap.Pixel(0, -32),
+                    autoMove: true
+                });
+            }
+            infoWindow.setContent(html);
+            infoWindow.open(map, pos || marker.getPosition());
+        }
+
+        function closeInfoWindow() {
+            if (infoWindow) {
+                infoWindow.close();
+            }
         }
 
         function getParam(url, name) {
@@ -281,6 +716,13 @@
             if (!mapSecurityCode) {
                 mapSecurityCode = getParam(src, "skey");
             }
+            $G("company").value = node.getAttribute("data-company") || getParam(src, "company");
+            $G("cover").value = node.getAttribute("data-cover") || getParam(src, "cover");
+            $G("companyAddress").value = node.getAttribute("data-address") || getParam(src, "address");
+            placeName = node.getAttribute("data-poiname") || getParam(src, "poiname");
+            placeAddress = node.getAttribute("data-poiaddress") || getParam(src, "poiaddress");
+            companyAuto = !trim($G("company").value);
+            addressAuto = !trim($G("companyAddress").value);
             // 标注点优先，其次静态图 location，最后中心点
             var pos = splitPos(getParam(src, "markers").replace(/^[^:]*:/, "")) ||
                 splitPos(getParam(src, "location")) ||
@@ -373,21 +815,43 @@
                 position: [curLng, curLat],
                 draggable: true,
                 cursor: "move",
-                anchor: "bottom-center"
+                anchor: "bottom-center",
+                label: buildMarkerLabel()
             });
             map.add(marker);
 
             map.on("click", function (e) {
+                if (suppressMapClick) {
+                    suppressMapClick = false;
+                    return;
+                }
+                closeInfoWindow();
                 marker.setPosition(e.lnglat);
+                curLng = e.lnglat.getLng();
+                curLat = e.lnglat.getLat();
                 updatePos(e.lnglat);
+                reverseGeocode(curLng, curLat);
+            });
+            marker.on("click", function () {
+                suppressMapClick = true;
+                openCompanyInfo(marker.getPosition());
+                setTimeout(function () {
+                    suppressMapClick = false;
+                }, 100);
             });
             marker.on("dragend", function (e) {
-                updatePos(e.lnglat);
+                closeInfoWindow();
+                var pos = e.lnglat || marker.getPosition();
+                curLng = pos.getLng();
+                curLat = pos.getLat();
+                updatePos(pos);
+                reverseGeocode(curLng, curLat);
             });
             map.on("complete", function () {
                 updatePos(marker.getPosition());
             });
             updatePos(marker.getPosition());
+            updatePreview();
 
             // Key 无效或域名不匹配时，高德会在容器内输出错误提示
             setTimeout(function () {
@@ -411,10 +875,61 @@
             $G("address").onkeydown = function (evt) {
                 evt = evt || window.event;
                 if (evt.keyCode === 13) {
+                    hideSuggest();
+                    if (suggestActive >= 0 && suggestItems[suggestActive]) {
+                        selectPoi(suggestItems[suggestActive]);
+                    } else {
+                        doSearch();
+                    }
+                    return;
+                }
+                if (evt.keyCode === 40 || evt.keyCode === 38) {
+                    moveSuggest(evt.keyCode === 40 ? 1 : -1);
+                    evt.preventDefault && evt.preventDefault();
+                    return;
+                }
+                if (evt.keyCode === 27) {
+                    hideSuggest();
+                }
+            };
+            $G("city").onkeydown = function (evt) {
+                evt = evt || window.event;
+                if (evt.keyCode === 13) {
                     doSearch();
                 }
             };
-            $G("city").onkeydown = $G("address").onkeydown;
+            $G("address").oninput = function () {
+                scheduleSuggest();
+            };
+            $G("company").oninput = function () {
+                companyAuto = !trim(this.value);
+                updatePreview();
+            };
+            $G("company").onblur = function () {
+                if (!trim(this.value) && placeName) {
+                    this.value = placeName;
+                    companyAuto = true;
+                    updatePreview();
+                }
+            };
+            $G("companyAddress").oninput = function () {
+                addressAuto = !trim(this.value);
+                updatePreview();
+            };
+            $G("companyAddress").onblur = function () {
+                if (!trim(this.value) && placeAddress) {
+                    this.value = placeAddress;
+                    addressAuto = true;
+                    updatePreview();
+                }
+            };
+            $G("cover").oninput = updatePreview;
+            $G("infoPreview").onclick = function () {
+                openCompanyInfo(marker.getPosition());
+            };
+            initUpload();
+            updatePreview();
+            reverseGeocode(curLng, curLat);
             $focus($G("address"));
         }
 
@@ -428,6 +943,85 @@
             }
         }
 
+        // 按城市 + 关键词检索候选地点
+        function queryPois(city, keyword, count, onDone, onFail) {
+            var searchCity = city || "全国";
+            try {
+                placeSearch.setCity(searchCity);
+                placeSearch.setPageSize(count || 10);
+                placeSearch.search(keyword, function (status, result) {
+                    var list = [];
+                    var pois = status === "complete" && result.poiList && result.poiList.pois;
+                    if (pois && pois.length) {
+                        for (var i = 0; i < pois.length; i++) {
+                            var p = pois[i];
+                            if (p && p.location) {
+                                list.push({
+                                    name: trim(p.name),
+                                    address: trim(p.address || (p.cityname || "") + (p.district || "")),
+                                    lng: p.location.getLng ? p.location.getLng() : p.location.lng,
+                                    lat: p.location.getLat ? p.location.getLat() : p.location.lat
+                                });
+                            }
+                        }
+                    }
+                    onDone(list);
+                });
+            } catch (e) {
+                onFail(e && e.message ? e.message : "检索失败");
+            }
+        }
+
+        // 逆地理编码：坐标 → 地点名称与地址
+        function reverseGeocode(lng, lat) {
+            if (!geocoder) {
+                return;
+            }
+            var seq = ++reverseSeq;
+            clearTimeout(reverseTimer);
+            reverseTimer = setTimeout(function () {
+                try {
+                    geocoder.getAddress([lng, lat], function (status, result) {
+                        if (seq !== reverseSeq) {
+                            return;
+                        }
+                        var re = status === "complete" && result && result.regeocode;
+                        if (!re) {
+                            return;
+                        }
+                        var comp = re.addressComponent || {};
+                        var fmt = trim(re.formattedAddress);
+                        var sn = comp.streetNumber || {};
+                        var street = trim([sn.street, sn.number].filter(function (v) { return !!v; }).join(""));
+                        var name = street ||
+                            trim(comp.poi || comp.street || comp.township) ||
+                            trim((comp.city || comp.province) + (comp.district || "")) ||
+                            fmt || trim($G("city").value);
+                        setPlaceInfo(name, fmt || trim(comp.address));
+                    });
+                } catch (e) {
+                }
+            }, 350);
+        }
+
+        function selectPoi(poi) {
+            if (!poi) {
+                return;
+            }
+            $G("address").value = poi.name || "";
+            if (poi.address) {
+                var cityMatch = /(北京|上海|天津|重庆|[^省市区县]{2,8}市)/.exec(poi.address);
+                if (cityMatch && cityMatch[1]) {
+                    $G("city").value = cityMatch[1];
+                }
+            }
+            setPlaceInfo(poi.name, poi.address || (trim($G("city").value) + " " + poi.name));
+            setPosition(new AMap.LngLat(poi.lng, poi.lat), 15);
+            closeInfoWindow();
+            openCompanyInfo(new AMap.LngLat(poi.lng, poi.lat));
+            hideSuggest();
+        }
+
         function doSearch() {
             var city = trim($G("city").value),
                 keyword = trim($G("address").value);
@@ -435,34 +1029,221 @@
                 alert(lang.cityMsg);
                 return;
             }
+            hideSuggest();
             var searchCity = city || "全国",
                 searchKey = keyword || city;
-            // 先按 POI 检索（地名、商圈、建筑物），失败再走地理编码（详细地址）
-            placeSearch.setCity(searchCity);
-            placeSearch.search(searchKey, function (status, result) {
-                var poi = status === "complete" && result.poiList && result.poiList.pois && result.poiList.pois[0];
-                if (poi && poi.location) {
-                    setPosition(poi.location, 15);
+            queryPois(searchCity, searchKey, 10, function (list) {
+                if (list.length) {
+                    selectPoi(list[0]);
                     return;
                 }
                 geocoder.setCity(searchCity);
                 geocoder.getLocation(city ? city + keyword : keyword, function (s, r) {
                     var gc = s === "complete" && r.geocodes && r.geocodes[0];
                     if (gc && gc.location) {
+                        setPlaceInfo(searchKey, city ? city + " " + searchKey : searchKey);
                         setPosition(gc.location, 15);
+                        reverseGeocode(gc.location.getLng(), gc.location.getLat());
                     } else {
                         alert(lang.errorMsg);
                     }
                 });
+            }, function () {
+                alert(lang.errorMsg);
             });
         }
 
-        function buildDynamicHtml() {
+        function hideSuggest() {
+            $G("suggestBox").style.display = "none";
+            suggestActive = -1;
+        }
+
+        function moveSuggest(step) {
+            if (!suggestItems.length || $G("suggestBox").style.display !== "block") {
+                return;
+            }
+            suggestActive += step;
+            if (suggestActive < 0) {
+                suggestActive = suggestItems.length - 1;
+            }
+            if (suggestActive >= suggestItems.length) {
+                suggestActive = 0;
+            }
+            var nodes = $G("suggestBox").getElementsByClassName("map-suggest-item");
+            for (var i = 0; i < nodes.length; i++) {
+                nodes[i].className = "map-suggest-item" + (i === suggestActive ? " active" : "");
+            }
+        }
+
+        function renderSuggest(list, keyword) {
+            var box = $G("suggestBox");
+            suggestItems = list;
+            suggestActive = -1;
+            if (!list.length) {
+                box.innerHTML = '<div class="map-suggest-empty">未找到相关地点，可按回车直接搜索</div>';
+                box.style.display = "block";
+                return;
+            }
+            var html = "";
+            var kw = trim(keyword);
+            for (var i = 0; i < list.length; i++) {
+                var name = escapeHtml(list[i].name);
+                if (kw && list[i].name.indexOf(kw) >= 0) {
+                    var idx = list[i].name.indexOf(kw);
+                    name = escapeHtml(list[i].name.slice(0, idx)) + "<em>" + escapeHtml(kw) +
+                        "</em>" + escapeHtml(list[i].name.slice(idx + kw.length));
+                }
+                html += '<div class="map-suggest-item" data-index="' + i + '">' +
+                    '<div class="map-suggest-name">' + name + '</div>' +
+                    '<div class="map-suggest-addr">' + escapeHtml(list[i].address || (list[i].lng + ", " + list[i].lat)) + '</div>' +
+                    '</div>';
+            }
+            box.innerHTML = html;
+            box.style.display = "block";
+            var items = box.getElementsByClassName("map-suggest-item");
+            for (var j = 0; j < items.length; j++) {
+                items[j].onclick = (function (index) {
+                    return function () {
+                        selectPoi(suggestItems[index]);
+                    };
+                })(j);
+            }
+        }
+
+        function scheduleSuggest() {
+            hideSuggest();
+            var keyword = trim($G("address").value);
+            clearTimeout(suggestTimer);
+            if (keyword.length < 1) {
+                return;
+            }
+            var seq = ++suggestSeq;
+            var city = trim($G("city").value);
+            suggestTimer = setTimeout(function () {
+                queryPois(city, keyword, 8, function (list) {
+                    if (seq !== suggestSeq) {
+                        return;
+                    }
+                    renderSuggest(list, keyword);
+                }, function () {
+                    if (seq === suggestSeq) {
+                        hideSuggest();
+                    }
+                });
+            }, 300);
+        }
+
+        // 封面图上传（复用编辑器图片上传配置：uploadServiceUpload 或 serverUrl?action=image）
+        function initUpload() {
+            var btn = $G("btnUploadCover"), fileInput = $G("coverFile");
+            btn.onclick = function () {
+                fileInput.value = "";
+                fileInput.click();
+            };
+            fileInput.onchange = function () {
+                if (this.files && this.files[0]) {
+                    uploadCover(this.files[0]);
+                }
+            };
+        }
+
+        function uploadCover(file) {
+            if (!file) {
+                return;
+            }
+            var maxSize = parseInt(editor.getOpt("imageMaxSize"), 10) || 10 * 1024 * 1024;
+            if (file.size > maxSize) {
+                alert(getText("lang_upload_exceed", "封面图超过允许的最大体积，请重新选择"));
+                return;
+            }
+            var btn = $G("btnUploadCover");
+            var originalText = btn.innerHTML;
+            btn.innerHTML = getText("lang_uploading", "上传中...");
+            function finish(url, err) {
+                btn.innerHTML = originalText;
+                if (url) {
+                    $G("cover").value = url;
+                    updatePreview();
+                } else {
+                    alert(getText("lang_uploadfail", "封面图上传失败：") + (err || ""));
+                }
+            }
+            function parseResponse(res) {
+                var json = typeof res === "string" ? JSON.parse(res) : res;
+                if (editor.options.serverResponsePrepare) {
+                    json = editor.options.serverResponsePrepare(json);
+                }
+                if (json && json.state === "SUCCESS" && json.url) {
+                    return (editor.getOpt("imageUrlPrefix") || "") + json.url;
+                }
+                return "";
+            }
+            if (editor.getOpt("uploadServiceEnable") && typeof editor.getOpt("uploadServiceUpload") === "function") {
+                try {
+                    editor.getOpt("uploadServiceUpload")("image", file, {
+                        success: function (res) {
+                            try {
+                                var url = parseResponse(res);
+                                finish(url, url ? "" : (res && res.state) || "上传未返回图片地址");
+                            } catch (e) {
+                                finish("", "上传响应解析失败");
+                            }
+                        },
+                        error: function (err) {
+                            finish("", err && err.message ? err.message : "");
+                        }
+                    }, {from: "image"});
+                } catch (e) {
+                    finish("", e.message);
+                }
+                return;
+            }
+            var actionUrl = editor.getActionUrl(editor.getOpt("imageActionName"));
+            if (!actionUrl) {
+                finish("", "未配置图片上传接口 serverUrl");
+                return;
+            }
+            var formData = new FormData();
+            formData.append(editor.getOpt("imageFieldName") || "file", file);
+            try {
+                var serverParam = editor.queryCommandValue && editor.queryCommandValue("serverparam");
+                if (serverParam && typeof serverParam === "object") {
+                    for (var key in serverParam) {
+                        if (serverParam.hasOwnProperty(key)) {
+                            formData.append(key, serverParam[key]);
+                        }
+                    }
+                }
+            } catch (e) {
+            }
+            var xhr = new XMLHttpRequest();
+            xhr.open("POST", actionUrl, true);
+            var headers = editor.getOpt("serverHeaders") || {};
+            for (var h in headers) {
+                if (headers.hasOwnProperty(h)) {
+                    xhr.setRequestHeader(h, headers[h]);
+                }
+            }
+            xhr.onload = function () {
+                try {
+                    var url = parseResponse(JSON.parse(xhr.responseText));
+                    finish(url, url ? "" : "服务端拒绝上传（HTTP " + xhr.status + "）");
+                } catch (e) {
+                    finish("", "上传响应解析失败（请检查 serverUrl 配置）");
+                }
+            };
+            xhr.onerror = function () {
+                finish("", "上传请求失败，请检查 serverUrl 与跨域配置");
+            };
+            xhr.send(formData);
+        }
+
+        function buildDynamicHtml(staticMode) {
             var center = map.getCenter(),
-                size = map.getSize(),
                 pos = marker.getPosition(),
-                width = Math.round(size.width || insertWidth) || 640,
-                height = Math.round(size.height || insertHeight) || 340,
+                width = insertWidth || 640,
+                height = insertHeight || 340,
+                info = getCompanyInfo(),
                 params = [
                     "center=" + center.getLng() + "," + center.getLat(),
                     "zoom=" + map.getZoom(),
@@ -470,11 +1251,29 @@
                     "height=" + height,
                     "markers=" + pos.getLng() + "," + pos.getLat()
                 ];
+            if (staticMode) {
+                params.push("static=1");
+            }
             if (mapKey) {
                 params.push("key=" + encodeURIComponent(mapKey));
             }
             if (mapSecurityCode) {
                 params.push("skey=" + encodeURIComponent(mapSecurityCode));
+            }
+            if (info.company) {
+                params.push("company=" + encodeURIComponent(info.company));
+            }
+            if (info.cover) {
+                params.push("cover=" + encodeURIComponent(info.cover));
+            }
+            if (info.address) {
+                params.push("address=" + encodeURIComponent(info.address));
+            }
+            if (info.poiName) {
+                params.push("poiname=" + encodeURIComponent(info.poiName));
+            }
+            if (info.poiAddress) {
+                params.push("poiaddress=" + encodeURIComponent(info.poiAddress));
             }
             var base = editor.options.UEDITOR_CORS_URL || editor.options.UEDITOR_HOME_URL || "/";
             base = base.replace(/\/+$/, "") + "/";
@@ -558,18 +1357,21 @@
         }
 
         function buildStaticHtml() {
+            // 静态图接口需要 Web服务 Key；未配置时降级为禁止拖拽缩放的地图展示页，确保预览中地图与标注正常显示
+            if (!staticMapKey) {
+                return buildDynamicHtml(true);
+            }
             var center = map.getCenter(),
-                size = map.getSize(),
                 pos = marker.getPosition(),
-                width = Math.round(size.width || insertWidth) || 640,
-                height = Math.round(size.height || insertHeight) || 340,
+                width = insertWidth || 640,
+                height = insertHeight || 340,
                 zoom = Math.min(map.getZoom(), 17),
                 query = {
                     location: center.getLng() + "," + center.getLat(),
                     zoom: String(zoom),
                     size: width + "*" + height,
                     markers: "mid,,A:" + pos.getLng() + "," + pos.getLat(),
-                    key: mapKey
+                    key: staticMapKey
                 };
             // 小尺寸时取 2 倍图，避免高分屏模糊（接口限制：scale=2 时最大 512）
             if (width <= 512 && height <= 512) {
@@ -581,15 +1383,24 @@
                 var name = names[i];
                 pairs.push(encodeURIComponent(name) + "=" + encodeURIComponent(query[name]));
             }
-            if (mapSecurityCode) {
+            if (staticMapSecurityCode) {
                 var signStr = "";
                 for (var j = 0; j < names.length; j++) {
                     signStr += names[j] + query[names[j]];
                 }
-                pairs.push("sig=" + md5(signStr + mapSecurityCode));
+                pairs.push("sig=" + md5(signStr + staticMapSecurityCode));
             }
             var url = "https://restapi.amap.com/v3/staticmap?" + pairs.join("&");
+            var info = getCompanyInfo(),
+                dataAttrs = (info.company ? ' data-company="' + escapeHtml(info.company) + '"' : '') +
+                    (info.cover ? ' data-cover="' + escapeHtml(info.cover) + '"' : '') +
+                    (info.address ? ' data-address="' + escapeHtml(info.address) + '"' : '') +
+                    (info.poiName ? ' data-poiname="' + escapeHtml(info.poiName) + '"' : '') +
+                    (info.poiAddress ? ' data-poiaddress="' + escapeHtml(info.poiAddress) + '"' : ''),
+                titleText = [info.company, info.address].filter(function (v) { return !!v; }).join(" - "),
+                titleAttr = titleText ? ' title="' + escapeHtml(titleText) + '"' : "";
             return '<img src="' + url + '" width="' + width + '" height="' + height + '"' +
+                dataAttrs + titleAttr +
                 (mapStyleStr ? ' style="' + mapStyleStr + '"' : '') + '/>';
         }
 
@@ -617,16 +1428,13 @@
 
         readMapNode();
 
-        // 容器尺寸：编辑已有地图时沿用原尺寸，否则使用配置尺寸
-        if (insertWidth) {
-            $G("mapWarp").style.width = insertWidth + 24 + "px";
-            $G("container").parentNode.style.width = insertWidth + "px";
-        }
-        if (insertHeight) {
-            $G("container").parentNode.style.height = insertHeight + "px";
-        }
-        // 编辑已有动态地图时保持动态模式；否则取配置，默认插入动态地图
-        $G("is_dynamic").checked = mapNode ? isDynamicNode : mapConfig.dynamic !== false;
+        // 预览容器高度限制在弹窗可视范围内，插入尺寸仍沿用原地图尺寸或配置尺寸
+        $G("container").parentNode.style.height = Math.min(insertHeight, 320) + "px";
+        // 编辑已有地图时保持原模式（含静态展示页）；否则取配置，默认插入动态地图
+        $G("is_dynamic").checked = mapNode
+            ? (isDynamicNode && getParam(mapNode.getAttribute("src") || "", "static") !== "1")
+            : mapConfig.dynamic !== false;
+        updatePreview();
 
         if (!mapKey) {
             showMask("nokey");

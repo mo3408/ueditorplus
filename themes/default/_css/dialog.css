@@ -250,14 +250,14 @@
 /*map-dialog*/
 .edui-default .edui-for-map .edui-dialog-content {
     width: 640px;
-    height: 440px;
+    height: 560px;
     overflow: hidden;
 }
 
 /*tianditu-dialog*/
 .edui-default .edui-for-tianditu .edui-dialog-content {
     width: 640px;
-    height: 440px;
+    height: 560px;
     overflow: hidden;
 }
 

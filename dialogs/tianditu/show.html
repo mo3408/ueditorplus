@@ -12,7 +12,9 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: #f5f6f7;
+            background: #f1f5f9;
+            position: relative;
+            font-family: -apple-system, "Microsoft YaHei", sans-serif;
         }
 
         #container {
@@ -26,14 +28,75 @@
             justify-content: center;
             width: 100%;
             height: 100%;
-            color: #999;
-            font-family: -apple-system, "Microsoft YaHei", sans-serif;
+            color: #94a3b8;
             font-size: 13px;
+        }
+
+        .map-info-card {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            max-width: calc(100% - 20px);
+            padding: 6px 12px 6px 6px;
+            background: rgba(255, 255, 255, .95);
+            border: 1px solid rgba(226, 232, 240, .95);
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .12);
+            cursor: pointer;
+        }
+
+        .map-info-thumb {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            overflow: hidden;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .map-info-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .map-info-text {
+            min-width: 0;
+        }
+
+        .map-info-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .map-info-addr {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 300px;
         }
     </style>
 </head>
 <body>
 <div id="container"></div>
+<div class="map-info-card" id="infoCard" title="点击显示详细信息"></div>
 <script type="text/javascript">
     (function () {
         function getParam(name) {
@@ -61,21 +124,84 @@
             return !key || /请自行在|替换此占位符|YOUR_KEY|您的密钥|TK_HERE/i.test(key);
         }
 
+        function trim(str) {
+            return (str || "").replace(/^\s+|\s+$/g, "");
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function safeImageUrl(url) {
+            var s = trim(url);
+            if (!/^(https?:\/\/|data:image\/)/i.test(s)) {
+                return "";
+            }
+            return escapeHtml(s);
+        }
+
+        function buildInfoHtml(info) {
+            var title = info.company, addr = info.address;
+            var img = safeImageUrl(info.cover);
+            if (!title && !addr && !img) {
+                return "";
+            }
+            var css = "width:240px;box-sizing:border-box;background:#fff;border:1px solid #e2e8f0;" +
+                "border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.16);" +
+                "font-family:-apple-system,'Microsoft YaHei',sans-serif;color:#334155;";
+            var html = '<div style="' + css + '">';
+            if (img) {
+                html += '<div style="height:96px;background:#f1f5f9;overflow:hidden;">' +
+                    '<img src="' + img + '" alt="" style="display:block;width:100%;height:96px;object-fit:cover;"' +
+                    ' onerror="this.parentNode.parentNode.querySelector(\'.map-info-body\').style.paddingTop=\'10px\';this.parentNode.style.display=\'none\'"/></div>';
+            }
+            html += '<div class="map-info-body" style="padding:10px 12px;">';
+            if (title) {
+                html += '<div style="font-size:14px;font-weight:600;color:#0f172a;line-height:1.4;word-break:break-word;">' +
+                    '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#1890ff;margin-right:7px;vertical-align:2px;"></span>' +
+                    escapeHtml(title) + "</div>";
+            }
+            if (addr) {
+                html += '<div style="font-size:12px;color:#64748b;line-height:1.5;margin-top:5px;word-break:break-word;">' +
+                    escapeHtml(addr) + "</div>";
+            }
+            html += "</div></div>";
+            return html;
+        }
+
         var center = splitPos(getParam("center")),
             markerPos = splitPos(getParam("markers")),
             zoom = parseInt(getParam("zoom"), 10) || 11,
             width = parseInt(getParam("width"), 10),
             height = parseInt(getParam("height"), 10),
             key = getParam("tk"),
+            info = {
+                company: trim(getParam("company")) || trim(getParam("poiname")) || "当前位置",
+                cover: trim(getParam("cover")),
+                address: trim(getParam("address")) || trim(getParam("poiaddress"))
+            },
             map, marker, hostIframe, syncTimer;
 
         var container = document.getElementById("container");
+        var infoCard = document.getElementById("infoCard");
         if (width) {
             container.style.width = width + "px";
         }
         if (height) {
             container.style.height = height + "px";
         }
+        var img = safeImageUrl(info.cover);
+        infoCard.innerHTML =
+            '<div class="map-info-thumb">' + (img ? '<img src="' + img + '" alt="" onerror="this.parentNode.textContent=\'图\'"/>' : "图") + '</div>' +
+            '<div class="map-info-text">' +
+            '<div class="map-info-name">' + escapeHtml(info.company) + '</div>' +
+            '<div class="map-info-addr">' + escapeHtml(info.address || "地图标注位置") + '</div>' +
+            '</div>';
 
         // 在编辑器内（内容区可编辑）时，允许拖动/缩放地图并把新坐标写回 iframe 地址
         function findHostIframe() {
@@ -137,16 +263,52 @@
             marker = new T.Marker(new T.LngLat(markerPos[0], markerPos[1]));
             map.addOverLay(marker);
 
+            var infoContent = buildInfoHtml(info);
+            var infoWindow = null, suppressMapClick = false;
+            if (infoContent) {
+                try {
+                    infoWindow = new T.InfoWindow(infoContent);
+                    var openInfo = function () {
+                        suppressMapClick = true;
+                        map.openInfoWindow(infoWindow, marker.getLngLat());
+                        setTimeout(function () {
+                            suppressMapClick = false;
+                        }, 100);
+                    };
+                    marker.addEventListener("click", openInfo);
+                    infoCard.onclick = openInfo;
+                } catch (e) {
+                }
+            }
+
             if (hostIframe) {
                 // 编辑器内允许拖动/缩放并把新坐标同步回 iframe
                 // 部分宿主环境下 T.Marker.enableDragging 内部依赖未就绪，失败时降级为点击地图移动标注
                 try {
                     marker.enableDragging();
-                    marker.addEventListener("dragend", deferSync);
+                    marker.addEventListener("dragend", function () {
+                        if (infoWindow) {
+                            try {
+                                map.closeInfoWindow();
+                            } catch (err) {
+                            }
+                        }
+                        deferSync();
+                    });
                 } catch (e) {
                 }
                 try {
                     map.addEventListener("click", function (e) {
+                        if (suppressMapClick) {
+                            suppressMapClick = false;
+                            return;
+                        }
+                        if (infoWindow) {
+                            try {
+                                map.closeInfoWindow();
+                            } catch (err) {
+                            }
+                        }
                         if (e && e.lnglat) {
                             marker.setLngLat(e.lnglat);
                             deferSync();

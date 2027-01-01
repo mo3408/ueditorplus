@@ -7491,7 +7491,7 @@ var fillCharReg = new RegExp(domUtils.fillChar, "g");
                         me.options.lang +
                         "/" +
                         me.options.lang +
-                        ".js?464bc06c",
+                        ".js?fe8d42e3",
                     tag: "script",
                     type: "text/javascript",
                     defer: "defer"
@@ -35026,8 +35026,8 @@ UE.ui = baidu.editor.ui = {};
         formula: "~/dialogs/formula/formula.html?a3bc14af",
         attachment: "~/dialogs/attachment/attachment.html?1ef2a52b",
         insertframe: "~/dialogs/insertframe/insertframe.html?e6bab915",
-        map: "~/dialogs/map/map.html?468e51c9",
-        tianditu: "~/dialogs/tianditu/map.html?d9945194",
+        map: "~/dialogs/map/map.html?c94de7f7",
+        tianditu: "~/dialogs/tianditu/map.html?a0718302",
         edittip: "~/dialogs/table/edittip.html?7f922949",
         edittable: "~/dialogs/table/edittable.html?c2a698ec",
         edittd: "~/dialogs/table/edittd.html?e110da33",
@@ -36938,7 +36938,7 @@ UE.ui = baidu.editor.ui = {};
         editor.options.editor = editor;
         utils.loadFile(document, {
             href:
-                editor.options.themePath + editor.options.theme + "/css/ueditor.css?c7a47209",
+                editor.options.themePath + editor.options.theme + "/css/ueditor.css?6c77198c",
             tag: "link",
             type: "text/css",
             rel: "stylesheet"
